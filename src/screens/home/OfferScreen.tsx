@@ -1,0 +1,354 @@
+import React, { useMemo, useState } from 'react';
+import { Image, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { SlidersHorizontal, Truck } from 'lucide-react-native';
+import { useNavigation } from '@react-navigation/native';
+import { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { Images } from '../../assets';
+import { AtelierHeader } from '../../components/AtelierHeader';
+import { ProductCard } from '../../components/ProductCard';
+import { SegmentTabs } from '../../components/SegmentTabs';
+import { useApp } from '../../context/AppContext';
+import { Colors, Fonts, Radii } from '../../theme/tokens';
+import { DepartmentTab, RootStackParamList } from '../../types';
+import { applyProductFilters, countActiveFilters } from '../../utils/filtering';
+import { animateLayout, SmoothTransitionView } from '../../utils/motion';
+import { useResponsive } from '../../utils/responsive';
+
+const FILTER_CHIPS = ["TODAY'S OFFERS", 'WOMEN', 'INNERWEAR'] as const;
+
+interface OfferScreenProps {
+  isTabRoot?: boolean;
+  onSegmentSelect?: (tab: DepartmentTab) => void;
+  hideChrome?: boolean;
+}
+
+export const OfferScreen: React.FC<OfferScreenProps> = ({
+  isTabRoot,
+  onSegmentSelect,
+  hideChrome = false,
+}) => {
+  const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
+  const { products, filterByScope } = useApp();
+  const { getGridItemWidth, getSliderCardWidth } = useResponsive();
+  const [chip, setChip] = useState<(typeof FILTER_CHIPS)[number]>("TODAY'S OFFERS");
+
+  const offerFilter = filterByScope.offer;
+  const activeFilterCount = countActiveFilters(offerFilter);
+
+  const baseOffers = useMemo(
+    () => products.filter(p => p.discountPercent || p.isOffer),
+    [products],
+  );
+
+  const womenOffersCount = useMemo(
+    () => baseOffers.filter(p => p.department === 'women').length,
+    [baseOffers],
+  );
+
+  const innerwearOffersCount = useMemo(
+    () => baseOffers.filter(p => ['bras', 'panties', 'men-innerwear'].includes(p.category)).length,
+    [baseOffers],
+  );
+
+  const offerProducts = useMemo(() => {
+    let list = baseOffers;
+    if (chip === 'WOMEN') {
+      list = list.filter(p => p.department === 'women');
+    } else if (chip === 'INNERWEAR') {
+      list = list.filter(p => ['bras', 'panties', 'men-innerwear'].includes(p.category));
+    }
+    return applyProductFilters(list, offerFilter).slice(0, 6);
+  }, [baseOffers, chip, offerFilter]);
+
+  const curated = useMemo(() => products.slice(2, 5), [products]);
+  const gridCellWidth = getGridItemWidth(32, 12);
+  const sliderWidth = getSliderCardWidth(168);
+
+  const handleSegment = (tab: DepartmentTab) => {
+    if (onSegmentSelect) {
+      onSegmentSelect(tab);
+      return;
+    }
+    if (tab === 'NEW IN') navigation.replace('NewInScreen');
+    else if (tab === 'WOMEN') navigation.replace('WomenCollection');
+    else if (tab === 'MEN') navigation.replace('MenCollection');
+    else if (tab === 'KIDS') navigation.replace('KidsCollection');
+  };
+
+  const chipLabel = (c: (typeof FILTER_CHIPS)[number]) => {
+    if (c === "TODAY'S OFFERS") return `TODAY'S OFFERS (${baseOffers.length})`;
+    if (c === 'WOMEN') return `WOMEN (${womenOffersCount})`;
+    return `INNERWEAR (${innerwearOffersCount})`;
+  };
+
+  const content = (
+    <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scroll}>
+        {/* Spotlight */}
+        <View style={styles.spotlightCard}>
+          <Image
+            source={Images.offerSpotlightEmerald}
+            style={styles.spotlightImg}
+            resizeMode="cover"
+            fadeDuration={0}
+          />
+          <View style={styles.spotlightBody}>
+            <View style={styles.rowBetween}>
+              <View style={styles.flexOne}>
+                <Text style={styles.eyebrow}>LIMITED 24H CONCESSION</Text>
+                <Text style={styles.spotlightTitle}>Mulberry Liquid Silk Slip</Text>
+              </View>
+              <View style={styles.priceAlignEnd}>
+                <View style={styles.spotPriceRow}>
+                  <Text style={styles.spotPrice}>₹2,399</Text>
+                  <Text style={styles.spotOrig}>₹3,999</Text>
+                </View>
+                <Text style={styles.saveText}>SAVE ₹1,600</Text>
+              </View>
+            </View>
+            <View style={[styles.rowBetween, styles.spotBottomRow]}>
+              <View style={styles.courierRow}>
+                <Truck size={14} color={Colors.textSecondary} />
+                <Text style={styles.courierText}>Complimentary Courier</Text>
+              </View>
+              <TouchableOpacity
+                style={styles.shopOfferBtn}
+                onPress={() =>
+                  navigation.navigate('ProductDetails', { productId: 'mulberry-silk-slip' })
+                }>
+                <Text style={styles.shopOfferText}>SHOP THIS OFFER →</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+
+        {/* Chips */}
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.chipsRow}>
+          {FILTER_CHIPS.map(c => {
+            const active = chip === c;
+            return (
+              <TouchableOpacity
+                key={c}
+                style={[styles.chip, active && styles.chipActive]}
+                onPress={() => {
+                  animateLayout('ease');
+                  setChip(c);
+                }}>
+                <Text style={[styles.chipText, active && styles.chipTextActive]}>
+                  {chipLabel(c)}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
+        </ScrollView>
+
+        <View style={styles.countBar}>
+          <Text style={styles.showingText}>
+            Showing {offerProducts.length} Privileged Edits
+          </Text>
+          <TouchableOpacity
+            style={styles.refineBtn}
+            onPress={() =>
+              navigation.navigate('RefineFilter', {
+                mode: 'bras',
+                currentFilter: offerFilter,
+                filterScope: 'offer',
+                totalCount: baseOffers.length,
+              })
+            }>
+            <SlidersHorizontal size={13} color={Colors.textPrimary} />
+            <Text style={styles.refineText}>
+              {activeFilterCount > 0 ? `REFINE (${activeFilterCount})` : 'REFINE'}
+            </Text>
+          </TouchableOpacity>
+        </View>
+
+        {/* 2-Column Grid */}
+        <SmoothTransitionView transitionKey={chip}>
+          <View style={styles.grid}>
+            {offerProducts.map(prod => (
+              <View key={prod.id} style={{ width: gridCellWidth }}>
+                <ProductCard
+                  product={prod}
+                  onPress={() => navigation.navigate('ProductDetails', { productId: prod.id })}
+                />
+              </View>
+            ))}
+          </View>
+        </SmoothTransitionView>
+
+        <TouchableOpacity
+          style={styles.discoverMoreBtn}
+          onPress={() =>
+            navigation.navigate('CategoryListing', { category: 'offers', title: 'Atelier Offers' })
+          }>
+          <Text style={styles.discoverMoreText}>DISCOVER NEXT 18 OFFER PIECES ↓</Text>
+        </TouchableOpacity>
+
+        {/* Curated Offers */}
+        <View style={[styles.sectionHeader, styles.rowBetween]}>
+          <View>
+            <Text style={styles.eyebrow}>MOST DESIRED</Text>
+            <Text style={styles.secHeading}>Today&apos;s Curated Offers</Text>
+          </View>
+          <TouchableOpacity
+            onPress={() =>
+              navigation.navigate('CategoryListing', { category: 'offers', title: 'Curated Offers' })
+            }>
+            <Text style={styles.viewAll}>VIEW ALL</Text>
+          </TouchableOpacity>
+        </View>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.slider}>
+          {curated.map(p => (
+            <ProductCard
+              key={p.id}
+              product={p}
+              width={sliderWidth}
+              onPress={() => navigation.navigate('ProductDetails', { productId: p.id })}
+            />
+          ))}
+        </ScrollView>
+
+        {/* Currently Obsessed */}
+        <View style={styles.obsessedWrap}>
+          <Text style={styles.eyebrow}>CURATION FOCUS</Text>
+          <Text style={styles.secHeading}>Currently Obsessed</Text>
+          <View style={styles.hashRow}>
+            {['#LIQUIDSILK', '#CHANTILLYLACE', '#BESPOKELOUNGE'].map(h => (
+              <TouchableOpacity
+                key={h}
+                style={styles.hashPill}
+                onPress={() => navigation.navigate('SearchResults', { query: 'Silk' })}>
+                <Text style={styles.hashText}>{h}</Text>
+              </TouchableOpacity>
+            ))}
+          </View>
+          <View style={styles.silRow}>
+            {[
+              { idx: 'SILHOUETTE 01', name: 'Bi-Color Slips', from: 'From ₹2,199' },
+              { idx: 'SILHOUETTE 02', name: 'Corsetry Bras', from: 'From ₹1,499' },
+              { idx: 'SILHOUETTE 03', name: 'Lounge Robes', from: 'From ₹3,499' },
+            ].map(s => (
+              <TouchableOpacity
+                key={s.idx}
+                style={styles.silCard}
+                onPress={() =>
+                  navigation.navigate('CategoryListing', { category: 'bras', title: s.name })
+                }>
+                <Text style={styles.silIdx}>{s.idx}</Text>
+                <Text style={styles.silName}>{s.name}</Text>
+                <Text style={styles.silFrom}>{s.from}</Text>
+              </TouchableOpacity>
+            ))}
+          </View>
+        </View>
+      </ScrollView>
+  );
+
+  if (hideChrome) {
+    return content;
+  }
+
+  return (
+    <SafeAreaView style={styles.safe} edges={isTabRoot ? ['top'] : ['top', 'bottom']}>
+      <AtelierHeader variant="brand" />
+      <SegmentTabs active="OFFER" onSelect={handleSegment} />
+      {content}
+    </SafeAreaView>
+  );
+};
+
+const styles = StyleSheet.create({
+  safe: { flex: 1, backgroundColor: Colors.bg },
+  scroll: { paddingBottom: 32 },
+  flexOne: { flex: 1 },
+  priceAlignEnd: { alignItems: 'flex-end' },
+  spotPriceRow: { flexDirection: 'row', alignItems: 'baseline', gap: 6 },
+  spotBottomRow: { marginTop: 12 },
+  courierRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  spotlightCard: {
+    margin: 16,
+    backgroundColor: Colors.white,
+    borderRadius: Radii.xl,
+    overflow: 'hidden',
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: Colors.border,
+  },
+  spotlightImg: { width: '100%', height: 190 },
+  spotlightBody: { padding: 14 },
+  rowBetween: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  eyebrow: { fontFamily: Fonts.sans, fontSize: 9.5, letterSpacing: 1.1, fontWeight: '700', color: Colors.gold },
+  spotlightTitle: { fontFamily: Fonts.serif, fontSize: 18, color: Colors.textPrimary, marginTop: 2 },
+  spotPrice: { fontFamily: Fonts.sans, fontSize: 17, fontWeight: '700', color: Colors.textPrimary },
+  spotOrig: { fontFamily: Fonts.sans, fontSize: 12, color: Colors.textMuted, textDecorationLine: 'line-through' },
+  saveText: { fontFamily: Fonts.sans, fontSize: 10, fontWeight: '700', color: Colors.gold, marginTop: 2 },
+  courierText: { fontFamily: Fonts.sans, fontSize: 11.5, color: Colors.textSecondary },
+  shopOfferBtn: { backgroundColor: Colors.obsidian, paddingHorizontal: 14, paddingVertical: 10, borderRadius: Radii.pill },
+  shopOfferText: { fontFamily: Fonts.sans, fontSize: 10.5, fontWeight: '700', color: Colors.white, letterSpacing: 0.7 },
+  chipsRow: { paddingHorizontal: 16, gap: 8, marginBottom: 14 },
+  chip: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: Radii.pill, backgroundColor: Colors.surfacePill },
+  chipActive: { backgroundColor: Colors.obsidian },
+  chipText: { fontFamily: Fonts.sans, fontSize: 10.5, fontWeight: '700', color: Colors.textPrimary },
+  chipTextActive: { color: Colors.white },
+  countBar: {
+    paddingHorizontal: 16,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 14,
+  },
+  showingText: { fontFamily: Fonts.sans, fontSize: 12.5, fontWeight: '600', color: Colors.textPrimary },
+  refineBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    backgroundColor: Colors.white,
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    borderRadius: Radii.pill,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: Colors.borderStrong,
+  },
+  refineText: { fontFamily: Fonts.sans, fontSize: 10.5, fontWeight: '700', color: Colors.textPrimary },
+  grid: {
+    paddingHorizontal: 16,
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'space-between',
+    gap: 12,
+  },
+  discoverMoreBtn: {
+    marginHorizontal: 16,
+    marginTop: 18,
+    height: 46,
+    borderRadius: Radii.pill,
+    backgroundColor: Colors.surfaceSand,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  discoverMoreText: { fontFamily: Fonts.sans, fontSize: 11, fontWeight: '700', letterSpacing: 0.8, color: Colors.textPrimary },
+  sectionHeader: { paddingHorizontal: 16, marginTop: 24, marginBottom: 12 },
+  secHeading: { fontFamily: Fonts.serif, fontSize: 20, color: Colors.textPrimary, marginTop: 2 },
+  viewAll: { fontFamily: Fonts.sans, fontSize: 10.5, fontWeight: '700', color: Colors.textSecondary },
+  slider: { paddingHorizontal: 16, gap: 12 },
+  obsessedWrap: { paddingHorizontal: 16, marginTop: 24 },
+  hashRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 10, marginBottom: 14 },
+  hashPill: { backgroundColor: Colors.surfaceSand, paddingHorizontal: 12, paddingVertical: 6, borderRadius: Radii.pill },
+  hashText: { fontFamily: Fonts.sans, fontSize: 10.5, fontWeight: '700', color: Colors.textPrimary },
+  silRow: { flexDirection: 'row', gap: 8 },
+  silCard: {
+    flex: 1,
+    backgroundColor: Colors.surfacePill,
+    borderRadius: Radii.md,
+    padding: 12,
+  },
+  silIdx: { fontFamily: Fonts.sans, fontSize: 8.5, letterSpacing: 0.8, color: Colors.textMuted, marginBottom: 4 },
+  silName: { fontFamily: Fonts.serif, fontSize: 13.5, color: Colors.textPrimary, marginBottom: 4 },
+  silFrom: { fontFamily: Fonts.sans, fontSize: 10.5, fontWeight: '700', color: Colors.gold },
+});
