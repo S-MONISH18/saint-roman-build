@@ -158,7 +158,7 @@ const DepartmentPane: React.FC<{
  * visited department panes for instant 60fps crossfading with zero image reloads.
  */
 const CategoriesTabRoot: React.FC<any> = ({ route }) => {
-  const initialDept: DepartmentTab = route?.params?.department || 'WOMEN';
+  const initialDept: DepartmentTab = route?.params?.department || 'NEW IN';
   const [activeDept, setActiveDept] = useState<DepartmentTab>(initialDept);
   const [mountedDepts, setMountedDepts] = useState<DepartmentTab[]>([initialDept]);
   const lastTokenRef = useRef<number | undefined>(route?.params?.navToken);
