@@ -18,17 +18,21 @@ import { ProductCard } from '../../components/ProductCard';
 import { useApp } from '../../context/AppContext';
 import { Colors, Fonts, Radii } from '../../theme/tokens';
 import { RootStackParamList } from '../../types';
-import { animateLayout, SmoothTransitionView } from '../../utils/motion';
+import { SmoothTransitionView } from '../../utils/motion';
 import { navigateToDepartment } from '../../utils/navigation';
 import { useResponsive } from '../../utils/responsive';
 
 export const ExploreScreen: React.FC = () => {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const { products, addToCart } = useApp();
-  const { getHeroHeight, getSliderCardWidth } = useResponsive();
+  const { getHeroHeight, getScaledHeight, getSliderCardWidth, contentMaxWidth } = useResponsive();
   const [notified, setNotified] = useState(false);
 
   const heroHeight = getHeroHeight(356, 0.5);
+  const perspHeight = getScaledHeight(175, 0.3);
+  const seasonalHeight = getScaledHeight(164, 0.3);
+  const comingHeight = getScaledHeight(220, 0.36);
+  const ensembleHeight = getScaledHeight(245, 0.38);
   const trendingWidth = getSliderCardWidth(198);
   const restockWidth = getSliderCardWidth(186);
 
@@ -60,9 +64,14 @@ export const ExploreScreen: React.FC = () => {
   };
 
   return (
-    <SafeAreaView style={styles.safe} edges={['top']}>
+    <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
       <AtelierHeader variant="brand" />
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scroll}>
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={[
+          styles.scroll,
+          contentMaxWidth ? { maxWidth: contentMaxWidth, width: '100%', alignSelf: 'center' } : null,
+        ]}>
         {/* Editorial Hero */}
         <TouchableOpacity
           activeOpacity={0.92}
@@ -72,7 +81,7 @@ export const ExploreScreen: React.FC = () => {
         </TouchableOpacity>
 
         <View style={styles.ticker}>
-          <Text style={styles.tickerText}>
+          <Text style={styles.tickerText} maxFontSizeMultiplier={1.15}>
             ATELIER DROP 04 • MULBERRY SILKS • HAND-NUMBERED CUTS
           </Text>
         </View>
@@ -89,7 +98,7 @@ export const ExploreScreen: React.FC = () => {
               onPress={() => navigateToDepartment(navigation, 'NEW IN')}>
               <Image
                 source={Images.exploreJustDropped}
-                style={styles.perspImg}
+                style={[styles.perspImg, { height: perspHeight }]}
                 resizeMode="cover"
                 fadeDuration={0}
               />
@@ -107,7 +116,7 @@ export const ExploreScreen: React.FC = () => {
               }>
               <Image
                 source={Images.exploreBestseller}
-                style={styles.perspImg}
+                style={[styles.perspImg, { height: perspHeight }]}
                 resizeMode="cover"
                 fadeDuration={0}
               />
@@ -123,13 +132,13 @@ export const ExploreScreen: React.FC = () => {
           <View style={styles.seasonalCard}>
             <Image
               source={Images.exploreSeasonalEdit}
-              style={styles.seasonalImg}
+              style={[styles.seasonalImg, { height: seasonalHeight }]}
               resizeMode="cover"
               fadeDuration={0}
             />
             <View style={styles.seasonalBody}>
               <View style={styles.rowBetween}>
-                <Text style={styles.seasonalTitle}>The Seasonal Edit</Text>
+                <Text style={[styles.seasonalTitle, styles.flexShrinkOne]}>The Seasonal Edit</Text>
                 <Text style={styles.seasonTag}>FALL / RESORT &apos;26</Text>
               </View>
               <Text style={styles.seasonalDesc}>
@@ -144,9 +153,9 @@ export const ExploreScreen: React.FC = () => {
                 ))}
               </View>
               <View style={[styles.rowBetween, { marginTop: 10 }]}>
-                <Text style={styles.silCount}>18 Curated Silhouettes</Text>
+                <Text style={[styles.silCount, styles.flexShrinkOne]}>18 Curated Silhouettes</Text>
                 <TouchableOpacity onPress={() => navigateToDepartment(navigation, 'WOMEN')}>
-                  <Text style={styles.exploreLink}>EXPLORE COLLECTION →</Text>
+                  <Text style={styles.exploreLink} maxFontSizeMultiplier={1.1}>EXPLORE COLLECTION →</Text>
                 </TouchableOpacity>
               </View>
             </View>
@@ -176,13 +185,13 @@ export const ExploreScreen: React.FC = () => {
 
         {/* Trending Now */}
         <View style={[styles.secPad, styles.rowBetween]}>
-          <View>
+          <View style={styles.flexOnePad}>
             <Text style={styles.eyebrow}>IN HIGH DEMAND</Text>
             <Text style={styles.secHeading}>Trending Now</Text>
             <Text style={styles.secSub}>The styles everyone is currently discovering.</Text>
           </View>
           <View style={styles.numPill}>
-            <Text style={styles.numPillText}>04</Text>
+            <Text style={styles.numPillText}>{String(trending.length).padStart(2, '0')}</Text>
           </View>
         </View>
         <ScrollView
@@ -208,7 +217,7 @@ export const ExploreScreen: React.FC = () => {
           <View style={styles.comingCard}>
             <Image
               source={Images.exploreSilkEssentials}
-              style={styles.comingImg}
+              style={[styles.comingImg, { height: comingHeight }]}
               resizeMode="cover"
               fadeDuration={0}
             />
@@ -222,13 +231,10 @@ export const ExploreScreen: React.FC = () => {
               <View style={styles.comingActions}>
                 <TouchableOpacity
                   style={styles.notifyBtn}
-                  onPress={() => {
-                    animateLayout('ease');
-                    setNotified(p => !p);
-                  }}>
+                  onPress={() => setNotified(p => !p)}>
                   <SmoothTransitionView
                     transitionKey={String(notified)}
-                    duration={150}
+                    duration={160}
                     slideOffset={0}
                     style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                     {notified ? (
@@ -236,7 +242,7 @@ export const ExploreScreen: React.FC = () => {
                     ) : (
                       <Bell size={14} color={Colors.obsidian} />
                     )}
-                    <Text style={styles.notifyText}>
+                    <Text style={styles.notifyText} maxFontSizeMultiplier={1.1}>
                       {notified ? 'PREVIEW RESERVED' : 'NOTIFY ME'}
                     </Text>
                   </SmoothTransitionView>
@@ -251,7 +257,7 @@ export const ExploreScreen: React.FC = () => {
 
         {/* Back in Stock */}
         <View style={[styles.secPad, styles.rowBetween]}>
-          <View>
+          <View style={styles.flexOnePad}>
             <Text style={styles.eyebrow}>RESTOCKED ATELIER</Text>
             <Text style={styles.secHeading}>Back in Stock</Text>
             <Text style={styles.secSub}>Your favourites were worth the wait.</Text>
@@ -278,7 +284,7 @@ export const ExploreScreen: React.FC = () => {
         {/* Almost Gone */}
         <View style={styles.secPad}>
           <View style={styles.rowBetween}>
-            <View>
+            <View style={styles.flexOnePad}>
               <Text style={[styles.eyebrow, { color: Colors.danger }]}>URGENT ARCHIVE</Text>
               <Text style={styles.secHeading}>Almost Gone</Text>
               <Text style={styles.secSub}>Exceptional pieces with limited remaining units.</Text>
@@ -300,15 +306,20 @@ export const ExploreScreen: React.FC = () => {
               sizesText: 'Size: S / M',
             },
           ].map(({ prod, leftText, sizesText }) => (
-            <TouchableOpacity
-              key={prod.id}
-              style={styles.urgentRow}
-              onPress={() => navigation.navigate('ProductDetails', { productId: prod.id })}>
-              <Image source={prod.image} style={styles.urgentImg} resizeMode="cover" fadeDuration={0} />
+            <View key={prod.id} style={styles.urgentRow}>
+              <TouchableOpacity
+                activeOpacity={0.85}
+                onPress={() => navigation.navigate('ProductDetails', { productId: prod.id })}>
+                <Image source={prod.image} style={styles.urgentImg} resizeMode="cover" fadeDuration={0} />
+              </TouchableOpacity>
               <View style={{ flex: 1 }}>
-                <Text style={styles.urgentRed}>• {leftText}</Text>
-                <Text style={styles.urgentTitle}>{prod.title}</Text>
-                <Text style={styles.urgentPrice}>₹{prod.price.toLocaleString('en-IN')}</Text>
+                <TouchableOpacity
+                  activeOpacity={0.85}
+                  onPress={() => navigation.navigate('ProductDetails', { productId: prod.id })}>
+                  <Text style={styles.urgentRed}>• {leftText}</Text>
+                  <Text style={styles.urgentTitle}>{prod.title}</Text>
+                  <Text style={styles.urgentPrice}>₹{prod.price.toLocaleString('en-IN')}</Text>
+                </TouchableOpacity>
                 <View style={styles.urgentActionRow}>
                   <TouchableOpacity
                     style={styles.claimBtn}
@@ -316,12 +327,12 @@ export const ExploreScreen: React.FC = () => {
                       addToCart(prod);
                       navigation.navigate('Cart');
                     }}>
-                    <Text style={styles.claimBtnText}>CLAIM NOW</Text>
+                    <Text style={styles.claimBtnText} maxFontSizeMultiplier={1.1}>CLAIM NOW</Text>
                   </TouchableOpacity>
                   <Text style={styles.urgentSizes}>{sizesText}</Text>
                 </View>
               </View>
-            </TouchableOpacity>
+            </View>
           ))}
         </View>
 
@@ -334,21 +345,21 @@ export const ExploreScreen: React.FC = () => {
           <View style={styles.ensembleCard}>
             <Image
               source={Images.exploreRivieraEnsemble}
-              style={styles.ensembleImg}
+              style={[styles.ensembleImg, { height: ensembleHeight }]}
               resizeMode="cover"
               fadeDuration={0}
             />
             <View style={styles.ensembleBody}>
               <View style={styles.pairItem}>
-                <Text style={styles.pairName}>• Chantilly Silk Bias Camisole</Text>
+                <Text style={[styles.pairName, styles.flexOnePad]}>• Chantilly Silk Bias Camisole</Text>
                 <Text style={styles.pairPrice}>₹2,199</Text>
               </View>
               <View style={styles.pairItem}>
-                <Text style={styles.pairName}>• Liquid Silk High-Slit Maxi Skirt</Text>
+                <Text style={[styles.pairName, styles.flexOnePad]}>• Liquid Silk High-Slit Maxi Skirt</Text>
                 <Text style={styles.pairPrice}>₹3,799</Text>
               </View>
               <View style={styles.benefitBox}>
-                <View>
+                <View style={styles.flexOnePad}>
                   <Text style={styles.benefitLabel}>PAIRING BENEFIT</Text>
                   <Text style={styles.benefitSub}>Save 10% on Atelier Set</Text>
                 </View>
@@ -358,7 +369,7 @@ export const ExploreScreen: React.FC = () => {
                 </View>
               </View>
               <TouchableOpacity style={styles.addEnsembleBtn} onPress={handleAddEnsemble}>
-                <Text style={styles.addEnsembleText}>ADD COMPLETE LOOK TO BAG</Text>
+                <Text style={styles.addEnsembleText} maxFontSizeMultiplier={1.1}>ADD COMPLETE LOOK TO BAG</Text>
                 <ShoppingBag size={15} color={Colors.white} />
               </TouchableOpacity>
             </View>
@@ -377,9 +388,12 @@ const styles = StyleSheet.create({
   ticker: {
     backgroundColor: Colors.surfaceSand,
     paddingVertical: 9,
+    paddingHorizontal: 14,
     alignItems: 'center',
   },
-  tickerText: { fontFamily: Fonts.sans, fontSize: 9.5, letterSpacing: 1.1, color: Colors.textSecondary },
+  tickerText: { fontFamily: Fonts.sans, fontSize: 9.5, letterSpacing: 1.1, color: Colors.textSecondary, textAlign: 'center' },
+  flexOnePad: { flex: 1, paddingRight: 10 },
+  flexShrinkOne: { flexShrink: 1, paddingRight: 8 },
   secPad: { paddingHorizontal: 16, paddingTop: 22 },
   eyebrow: {
     fontFamily: Fonts.sans,
@@ -494,7 +508,7 @@ const styles = StyleSheet.create({
   urgentRed: { fontFamily: Fonts.sans, fontSize: 9.5, fontWeight: '700', color: Colors.danger, marginBottom: 3 },
   urgentTitle: { fontFamily: Fonts.sans, fontSize: 13.5, fontWeight: '600', color: Colors.textPrimary },
   urgentPrice: { fontFamily: Fonts.sans, fontSize: 14, fontWeight: '700', color: Colors.textPrimary, marginVertical: 5 },
-  urgentActionRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  urgentActionRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 10 },
   claimBtn: { backgroundColor: Colors.obsidian, paddingHorizontal: 14, paddingVertical: 7, borderRadius: Radii.pill },
   claimBtnText: { fontFamily: Fonts.sans, fontSize: 10, fontWeight: '700', color: Colors.white, letterSpacing: 0.8 },
   urgentSizes: { fontFamily: Fonts.sans, fontSize: 11, color: Colors.textMuted },

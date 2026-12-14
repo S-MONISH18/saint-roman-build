@@ -1,18 +1,23 @@
 import React from 'react';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { MaisonCareStatusPage } from '../../components/MaisonCareBox';
+import { useApp } from '../../context/AppContext';
 import { RootStackParamList } from '../../types';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'ReturnSubmitted'>;
 
 export const ReturnSubmittedScreen: React.FC<Props> = ({ navigation, route }) => {
   const { orderId, requestedSize, resolution } = route.params;
+  const { orders } = useApp();
+  const order = orders.find(o => o.id === orderId);
+  const itemTitle = order?.items[0]?.title || 'your atelier piece';
+
   return (
     <MaisonCareStatusPage
       headerSubtitle="ORDER CARE"
       eyebrow="YOUR REQUEST IS WITH US"
       headline={`${resolution} requested.`}
-      description="Your request for the Savannah Mulberry Silk Set has been submitted for review."
+      description={`Your request for ${itemTitle} has been submitted for review.`}
       careLines={[
         `Order ${orderId}`,
         `Requested size: ${requestedSize}`,

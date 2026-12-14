@@ -9,24 +9,38 @@ import { MobileFormView } from '../../components/MobileFormView';
 import { useApp } from '../../context/AppContext';
 import { Colors, Fonts, Radii } from '../../theme/tokens';
 import { RootStackParamList } from '../../types';
-import { animateLayout } from '../../utils/motion';
+import { SmoothTransitionView } from '../../utils/motion';
+import { useResponsive } from '../../utils/responsive';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'PaymentMethod'>;
 
 export const PaymentMethodScreen: React.FC<Props> = ({ navigation }) => {
   const insets = useSafeAreaInsets();
-  const { cartTotals, placeOrder, setActiveLegalModal } = useApp();
+  const { contentMaxWidth, getScaledHeight } = useResponsive();
+  const { cartItems, cartTotals, deliverySpeed, placeOrder, setActiveLegalModal } = useApp();
   const [method, setMethod] = useState<'upi' | 'card' | 'netbanking' | 'wallet' | 'arrival'>('upi');
   const [vpa, setVpa] = useState('aadhavan@oksbi');
   const [verified, setVerified] = useState(true);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  const promiseImgHeight = getScaledHeight(115, 0.2);
 
   const handlePayNow = () => {
-    const order = placeOrder(method === 'upi' ? `UPI • ${vpa}` : method.toUpperCase());
+    if (cartItems.length === 0) {
+      navigation.navigate('Cart');
+      return;
+    }
+    if (method === 'upi' && !vpa.trim()) {
+      setErrorMsg('Please enter a valid UPI Virtual Address.');
+      return;
+    }
+    setErrorMsg(null);
+    const order = placeOrder(method === 'upi' ? `UPI • ${vpa.trim()}` : method.toUpperCase());
     navigation.replace('OrderConfirmation', { orderId: order.id });
   };
 
   return (
-    <SafeAreaView style={styles.safe} edges={['top']}>
+    <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
       <AtelierHeader
         variant="back"
         subtitle="SAINT ROMAN"
@@ -35,7 +49,11 @@ export const PaymentMethodScreen: React.FC<Props> = ({ navigation }) => {
         showBag={false}
         showAccount
       />
-      <MobileFormView contentContainerStyle={styles.scroll}>
+      <MobileFormView
+        contentContainerStyle={[
+          styles.scroll,
+          contentMaxWidth ? { maxWidth: contentMaxWidth, width: '100%', alignSelf: 'center' } : null,
+        ]}>
         <Text style={styles.step}>STEP 3 OF 3 • FINAL SETTLEMENT</Text>
         <Text style={styles.heading}>Payment Sanctuary</Text>
         <Text style={styles.subCity}>PARIS / NEW DELHI</Text>
@@ -45,11 +63,18 @@ export const PaymentMethodScreen: React.FC<Props> = ({ navigation }) => {
           <Text style={styles.totalLabel}>TOTAL PAYABLE</Text>
           <Text style={styles.totalBig}>₹{cartTotals.totalPayable.toLocaleString('en-IN')}</Text>
           <View style={styles.creationsRow}>
-            <Image source={Images.menProdSlimTrousers} style={styles.tinyImg} resizeMode="cover" />
+            <Image source={Images.menProdSlimTrousers} style={styles.tinyImg} resizeMode="cover" fadeDuration={0} />
             <View style={{ flex: 1 }}>
               <Text style={styles.creationsTitle}>{cartTotals.itemCount} Atelier Creations</Text>
-              <Text style={styles.creationsSub}>
-                Express Valet Delivery • ₹500 Courtesy Included
+              <Text style={styles.creationsSub} numberOfLines={2}>
+                {deliverySpeed === 'standard'
+                  ? 'Standard Tracked'
+                  : deliverySpeed === 'sameday'
+                  ? 'Same-Day Valet'
+                  : 'Express Valet Delivery'}
+                {cartTotals.promoDiscount > 0
+                  ? ` • ₹${cartTotals.promoDiscount.toLocaleString('en-IN')} Courtesy Included`
+                  : ''}
               </Text>
             </View>
             <TouchableOpacity onPress={() => navigation.navigate('OrderSummary')}>
@@ -61,16 +86,13 @@ export const PaymentMethodScreen: React.FC<Props> = ({ navigation }) => {
         {/* UPI */}
         <TouchableOpacity
           style={[styles.payCard, method === 'upi' && styles.payCardActive]}
-          onPress={() => {
-            animateLayout('ease');
-            setMethod('upi');
-          }}>
+          onPress={() => setMethod('upi')}>
           <View style={styles.rowBetween}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1, paddingRight: 8 }}>
               <View style={[styles.radio, method === 'upi' && styles.radioActive]}>
                 {method === 'upi' ? <View style={styles.radioDot} /> : null}
               </View>
-              <View>
+              <View style={{ flex: 1 }}>
                 <Text style={styles.payTitle}>UPI / Instant Transfer</Text>
                 <Text style={styles.paySub}>Google Pay, PhonePe, Paytm, BHIM & any VPAs</Text>
               </View>
@@ -89,11 +111,28 @@ export const PaymentMethodScreen: React.FC<Props> = ({ navigation }) => {
           </View>
 
           {method === 'upi' ? (
-            <View style={styles.vpaBox}>
+            <SmoothTransitionView transitionKey="upiVpa" animateOnMount duration={160} style={styles.vpaBox}>
               <Text style={styles.vpaLabel}>REGISTERED VIRTUAL ADDRESS</Text>
               <View style={styles.vpaRow}>
-                <TextInput value={vpa} onChangeText={setVpa} style={styles.vpaInput} />
-                <TouchableOpacity style={styles.verifyBtn} onPress={() => setVerified(true)}>
+                <TextInput
+                  value={vpa}
+                  onChangeText={t => {
+                    setVpa(t);
+                    setVerified(false);
+                    if (errorMsg) setErrorMsg(null);
+                  }}
+                  style={styles.vpaInput}
+                />
+                <TouchableOpacity
+                  style={styles.verifyBtn}
+                  onPress={() => {
+                    if (vpa.trim().includes('@')) {
+                      setVerified(true);
+                      setErrorMsg(null);
+                    } else {
+                      setErrorMsg('Enter a valid UPI ID (e.g. name@bank).');
+                    }
+                  }}>
                   <Text style={styles.verifyText}>VERIFY</Text>
                 </TouchableOpacity>
               </View>
@@ -102,8 +141,9 @@ export const PaymentMethodScreen: React.FC<Props> = ({ navigation }) => {
                   ✓ Verified: Aadhavan K. (State Bank of India)
                 </Text>
               ) : null}
-            </View>
+            </SmoothTransitionView>
           ) : null}
+          {errorMsg ? <Text style={styles.errorText}>{errorMsg}</Text> : null}
         </TouchableOpacity>
 
         {[
@@ -116,8 +156,8 @@ export const PaymentMethodScreen: React.FC<Props> = ({ navigation }) => {
             key={pm.id}
             style={[styles.payCard, method === pm.id && styles.payCardActive]}
             onPress={() => {
-              animateLayout('ease');
               setMethod(pm.id);
+              if (errorMsg) setErrorMsg(null);
             }}>
             <View style={styles.rowBetween}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1 }}>
@@ -136,7 +176,7 @@ export const PaymentMethodScreen: React.FC<Props> = ({ navigation }) => {
 
         {/* Atelier Promise Card */}
         <View style={styles.promiseCard}>
-          <Image source={Images.atelierWorkshop} style={styles.promiseImg} resizeMode="cover" />
+          <Image source={Images.atelierWorkshop} style={[styles.promiseImg, { height: promiseImgHeight }]} resizeMode="cover" fadeDuration={0} />
           <View style={{ padding: 14 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 4 }}>
               <Award size={14} color={Colors.gold} />
@@ -162,13 +202,18 @@ export const PaymentMethodScreen: React.FC<Props> = ({ navigation }) => {
         </TouchableOpacity>
       </MobileFormView>
 
-      <View style={[styles.stickyFooter, { paddingBottom: Math.max(12, insets.bottom) }]}>
-        <View>
+      <View
+        style={[
+          styles.stickyFooter,
+          { paddingBottom: Math.max(12, insets.bottom) },
+          contentMaxWidth ? { maxWidth: contentMaxWidth, width: '100%', alignSelf: 'center' } : null,
+        ]}>
+        <View style={{ flex: 1, paddingRight: 10 }}>
           <Text style={styles.totalLabel}>TOTAL DUE</Text>
           <Text style={styles.footerVal}>₹{cartTotals.totalPayable.toLocaleString('en-IN')}</Text>
         </View>
         <TouchableOpacity style={styles.payBtn} onPress={handlePayNow}>
-          <Text style={styles.payBtnText}>PAY NOW →</Text>
+          <Text style={styles.payBtnText} maxFontSizeMultiplier={1.1}>PAY NOW →</Text>
         </TouchableOpacity>
       </View>
     </SafeAreaView>
@@ -199,7 +244,7 @@ const styles = StyleSheet.create({
   paySub: { fontFamily: Fonts.sans, fontSize: 11, color: Colors.textSecondary, marginTop: 2 },
   instantBadge: { backgroundColor: Colors.surfaceSand, paddingHorizontal: 9, paddingVertical: 4, borderRadius: Radii.pill },
   instantText: { fontFamily: Fonts.sans, fontSize: 10, fontWeight: '700', color: Colors.gold },
-  appsRow: { flexDirection: 'row', gap: 8, marginTop: 10 },
+  appsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 10 },
   appChip: { backgroundColor: Colors.surfacePill, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 6 },
   appChipText: { fontFamily: Fonts.sans, fontSize: 10.5, fontWeight: '700', color: Colors.textPrimary },
   vpaBox: { marginTop: 12, backgroundColor: Colors.bg, borderRadius: Radii.md, padding: 12 },
@@ -219,4 +264,5 @@ const styles = StyleSheet.create({
   footerVal: { fontFamily: Fonts.serif, fontSize: 20, color: Colors.textPrimary },
   payBtn: { backgroundColor: Colors.obsidian, paddingHorizontal: 28, height: 48, borderRadius: Radii.pill, alignItems: 'center', justifyContent: 'center' },
   payBtnText: { fontFamily: Fonts.sans, fontSize: 12, fontWeight: '700', letterSpacing: 1, color: Colors.white },
+  errorText: { fontFamily: Fonts.sans, fontSize: 11.5, color: Colors.danger, fontWeight: '600', marginTop: 8 },
 });

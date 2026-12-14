@@ -1,19 +1,23 @@
 import React, { useRef, useState } from 'react';
 import { StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Check, ChevronLeft, Eye, EyeOff, KeyRound, Lock, RotateCcw, ShieldCheck, User } from 'lucide-react-native';
+import { Check, ChevronLeft, Eye, EyeOff, KeyRound, Lock, RotateCcw, ShieldCheck } from 'lucide-react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { MobileFormView } from '../../components/MobileFormView';
 import { Colors, Fonts, Radii } from '../../theme/tokens';
 import { RootStackParamList } from '../../types';
+import { SmoothTransitionView } from '../../utils/motion';
+import { useResponsive } from '../../utils/responsive';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'CreateNewPassword'>;
 
 export const CreateNewPasswordScreen: React.FC<Props> = ({ navigation }) => {
+  const { formMaxWidth, horizontalPadding } = useResponsive();
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
   const [show1, setShow1] = useState(false);
   const [show2, setShow2] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const confirmRef = useRef<React.ComponentRef<typeof TextInput>>(null);
 
   const hasLen = password.length >= 8;
@@ -29,19 +33,31 @@ export const CreateNewPasswordScreen: React.FC<Props> = ({ navigation }) => {
     { label: 'Both passwords match perfectly', ok: matches },
   ];
 
-  return (
-    <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
-      <MobileFormView contentContainerStyle={styles.scroll}>
-        <View style={styles.topBar}>
-          <TouchableOpacity onPress={() => navigation.goBack()} hitSlop={8}>
-            <ChevronLeft size={22} color={Colors.textPrimary} />
-          </TouchableOpacity>
-          <Text style={styles.headerTitle}>WELCOME AGAIN</Text>
-          <View style={styles.accountBadge}>
-            <User size={15} color={Colors.white} />
-          </View>
-        </View>
+  const handleUpdate = () => {
+    if (!valid) {
+      setErrorMsg('Please meet all security requirements and confirm your password.');
+      return;
+    }
+    setErrorMsg(null);
+    navigation.navigate('PasswordUpdated');
+  };
 
+  return (
+    <SafeAreaView style={styles.safe} edges={['top', 'bottom', 'left', 'right']}>
+      <View style={styles.topBar}>
+        <TouchableOpacity onPress={() => navigation.goBack()} hitSlop={8}>
+          <ChevronLeft size={22} color={Colors.textPrimary} />
+        </TouchableOpacity>
+        <Text style={styles.headerTitle} numberOfLines={1} maxFontSizeMultiplier={1.15}>SECURITY</Text>
+        <View style={styles.topSpacer} />
+      </View>
+
+      <MobileFormView
+        contentContainerStyle={[
+          styles.scroll,
+          { paddingHorizontal: Math.max(horizontalPadding, 16) },
+          formMaxWidth ? { maxWidth: formMaxWidth, width: '100%', alignSelf: 'center' } : null,
+        ]}>
         <View style={styles.center}>
           <View style={styles.iconCircle}>
             <RotateCcw size={21} color={Colors.gold} />
@@ -53,15 +69,26 @@ export const CreateNewPasswordScreen: React.FC<Props> = ({ navigation }) => {
           </Text>
         </View>
 
+        {errorMsg ? (
+          <SmoothTransitionView transitionKey={errorMsg} animateOnMount duration={180} style={styles.errorBanner}>
+            <Text style={styles.errorText}>{errorMsg}</Text>
+          </SmoothTransitionView>
+        ) : null}
+
         <View style={styles.labelRow}>
           <Text style={styles.label}>NEW PASSWORD</Text>
-          <Text style={styles.quietText}>{valid ? 'SOVEREIGN' : 'QUIET'}</Text>
+          <SmoothTransitionView transitionKey={valid ? 'SOVEREIGN' : 'QUIET'} duration={160} slideOffset={2}>
+            <Text style={styles.quietText}>{valid ? 'SOVEREIGN' : 'QUIET'}</Text>
+          </SmoothTransitionView>
         </View>
         <View style={styles.inputRow}>
           <KeyRound size={16} color={Colors.textMuted} />
           <TextInput
             value={password}
-            onChangeText={setPassword}
+            onChangeText={t => {
+              setPassword(t);
+              if (errorMsg) setErrorMsg(null);
+            }}
             placeholder="Enter new password"
             placeholderTextColor={Colors.textMuted}
             secureTextEntry={!show1}
@@ -86,12 +113,16 @@ export const CreateNewPasswordScreen: React.FC<Props> = ({ navigation }) => {
           <TextInput
             ref={confirmRef}
             value={confirm}
-            onChangeText={setConfirm}
+            onChangeText={t => {
+              setConfirm(t);
+              if (errorMsg) setErrorMsg(null);
+            }}
             placeholder="Re-enter new password"
             placeholderTextColor={Colors.textMuted}
             secureTextEntry={!show2}
             style={styles.input}
             returnKeyType="done"
+            onSubmitEditing={handleUpdate}
           />
           <TouchableOpacity onPress={() => setShow2(p => !p)} hitSlop={8}>
             {show2 ? <Eye size={17} color={Colors.textSecondary} /> : <EyeOff size={17} color={Colors.textSecondary} />}
@@ -115,20 +146,22 @@ export const CreateNewPasswordScreen: React.FC<Props> = ({ navigation }) => {
 
         <TouchableOpacity
           style={[styles.updateBtn, valid && styles.updateBtnActive]}
-          onPress={() => navigation.navigate('PasswordUpdated')}
+          onPress={handleUpdate}
           activeOpacity={0.85}>
-          <Text style={[styles.updateBtnText, valid && styles.updateBtnTextActive]}>
+          <Text style={[styles.updateBtnText, valid && styles.updateBtnTextActive]} maxFontSizeMultiplier={1.15}>
             UPDATE CREDENTIALS →
           </Text>
         </TouchableOpacity>
 
         <TouchableOpacity style={styles.returnLink} onPress={() => navigation.navigate('SignIn')}>
-          <Text style={styles.returnText}>← RETURN TO SIGN IN</Text>
+          <Text style={styles.returnText} maxFontSizeMultiplier={1.15}>← RETURN TO SIGN IN</Text>
         </TouchableOpacity>
 
         <View style={styles.cryptoPill}>
           <Lock size={12} color={Colors.textSecondary} />
-          <Text style={styles.cryptoText}>256-Bit Maison Cryptographic Security</Text>
+          <Text style={styles.cryptoText} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={1.1}>
+            256-Bit Maison Cryptographic Security
+          </Text>
         </View>
 
         <Text style={styles.assistText}>
@@ -144,22 +177,19 @@ export const CreateNewPasswordScreen: React.FC<Props> = ({ navigation }) => {
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: Colors.bg },
-  scroll: { paddingHorizontal: 20, paddingBottom: 30 },
+  scroll: { paddingHorizontal: 20, paddingTop: 14, paddingBottom: 30 },
   topBar: {
+    height: 54,
+    paddingHorizontal: 16,
+    backgroundColor: Colors.bg,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingVertical: 12,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: Colors.border,
   },
-  headerTitle: { fontFamily: Fonts.serif, fontSize: 15, letterSpacing: 1, color: Colors.textPrimary },
-  accountBadge: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    backgroundColor: Colors.obsidian,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
+  headerTitle: { fontFamily: Fonts.serif, fontSize: 15, letterSpacing: 1.2, color: Colors.textPrimary },
+  topSpacer: { width: 28 },
   center: { alignItems: 'center', marginTop: 12, marginBottom: 22 },
   iconCircle: {
     width: 50,
@@ -209,7 +239,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   ruleCircleOk: { backgroundColor: Colors.obsidian },
-  ruleText: { fontFamily: Fonts.sans, fontSize: 13, color: Colors.textSecondary },
+  ruleText: { flex: 1, fontFamily: Fonts.sans, fontSize: 13, color: Colors.textSecondary },
   updateBtn: {
     marginTop: 22,
     height: 52,
@@ -233,8 +263,23 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 8,
     borderRadius: Radii.pill,
+    maxWidth: '100%',
   },
-  cryptoText: { fontFamily: Fonts.sans, fontSize: 11, color: Colors.textSecondary },
+  cryptoText: { fontFamily: Fonts.sans, fontSize: 11, color: Colors.textSecondary, flexShrink: 1 },
   assistText: { textAlign: 'center', fontFamily: Fonts.sans, fontSize: 12, color: Colors.textSecondary, marginTop: 14 },
   assistLink: { color: Colors.textPrimary, textDecorationLine: 'underline', fontWeight: '600' },
+  errorBanner: {
+    backgroundColor: Colors.dangerBg,
+    borderRadius: Radii.md,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    marginBottom: 14,
+  },
+  errorText: {
+    fontFamily: Fonts.sans,
+    fontSize: 12,
+    color: Colors.danger,
+    fontWeight: '600',
+    textAlign: 'center',
+  },
 });

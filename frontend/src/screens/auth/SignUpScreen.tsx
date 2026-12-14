@@ -15,7 +15,8 @@ import { MobileFormView } from '../../components/MobileFormView';
 import { useApp } from '../../context/AppContext';
 import { Colors, Fonts, Radii } from '../../theme/tokens';
 import { GenderPref, RootStackParamList } from '../../types';
-import { animateLayout } from '../../utils/motion';
+import { SmoothTransitionView } from '../../utils/motion';
+import { useResponsive } from '../../utils/responsive';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'SignUp'>;
 
@@ -23,6 +24,7 @@ const GENDERS: GenderPref[] = ['WOMEN', 'MEN', 'PREFER NOT TO SAY'];
 
 export const SignUpScreen: React.FC<Props> = ({ navigation }) => {
   const { signUp, setActiveLegalModal } = useApp();
+  const { formMaxWidth, getScaledHeight, horizontalPadding, isCompact } = useResponsive();
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
@@ -32,13 +34,46 @@ export const SignUpScreen: React.FC<Props> = ({ navigation }) => {
   const [showConfirm, setShowConfirm] = useState(false);
   const [gender, setGender] = useState<GenderPref>('WOMEN');
   const [agreed, setAgreed] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const emailRef = useRef<React.ComponentRef<typeof TextInput>>(null);
   const phoneRef = useRef<React.ComponentRef<typeof TextInput>>(null);
   const passRef = useRef<React.ComponentRef<typeof TextInput>>(null);
   const confirmRef = useRef<React.ComponentRef<typeof TextInput>>(null);
+  const heroHeight = getScaledHeight(196, 0.34);
 
   const handleCreate = () => {
+    if (!fullName.trim()) {
+      setErrorMsg('Please enter your full name.');
+      return;
+    }
+    if (!email.trim() || !email.includes('@')) {
+      setErrorMsg('Please enter a valid email address.');
+      return;
+    }
+    if (password.length > 0 && password !== confirmPassword) {
+      setErrorMsg('Password and confirmation do not match.');
+      return;
+    }
+    if (!agreed) {
+      setErrorMsg('Please accept the Terms & Conditions and Privacy Policy.');
+      return;
+    }
+    setErrorMsg(null);
+    signUp({
+      name: fullName.trim(),
+      email: email.trim(),
+      phone: phone.trim() || '98102 44910',
+      gender,
+    });
+    navigation.navigate('OtpVerification', {
+      phone: phone.trim() ? `+91 ${phone.trim()}` : '+91 •••••••421',
+      flow: 'signup',
+    });
+  };
+
+  const handleSocialCreate = () => {
+    setErrorMsg(null);
     signUp({
       name: fullName.trim() || 'Aadhavan Ramanathan',
       email: email.trim() || 'aadhavan.r@atelier-privilege.com',
@@ -46,30 +81,39 @@ export const SignUpScreen: React.FC<Props> = ({ navigation }) => {
       gender,
     });
     navigation.navigate('OtpVerification', {
-      phone: phone ? `+91 ${phone}` : '+91 •••••••421',
+      phone: phone.trim() ? `+91 ${phone.trim()}` : '+91 •••••••421',
       flow: 'signup',
     });
   };
 
   return (
-    <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
-      <MobileFormView contentContainerStyle={styles.scroll}>
-        <View style={styles.topBar}>
-          <TouchableOpacity onPress={() => navigation.goBack()} hitSlop={8}>
-            <X size={21} color={Colors.textPrimary} />
-          </TouchableOpacity>
-          <Text style={styles.headerTitle}>CREATE</Text>
-          <View style={styles.accountBadge}>
-            <User size={15} color={Colors.white} />
-          </View>
+    <SafeAreaView style={styles.safe} edges={['top', 'bottom', 'left', 'right']}>
+      <View style={styles.topBar}>
+        <TouchableOpacity onPress={() => navigation.goBack()} hitSlop={8}>
+          <X size={21} color={Colors.textPrimary} />
+        </TouchableOpacity>
+        <Text style={styles.headerTitle} numberOfLines={1} maxFontSizeMultiplier={1.15}>CREATE ACCOUNT</Text>
+        <View style={styles.topSpacer} />
+      </View>
+
+      <MobileFormView
+        contentContainerStyle={[
+          styles.scroll,
+          { paddingHorizontal: Math.max(horizontalPadding, 16) },
+          formMaxWidth ? { maxWidth: formMaxWidth, width: '100%', alignSelf: 'center' } : null,
+        ]}>
+        <View style={[styles.heroWrap, { height: heroHeight }]}>
+          <Image source={Images.signupHero} style={styles.heroImg} resizeMode="cover" fadeDuration={0} />
         </View>
 
-        <View style={styles.heroWrap}>
-          <Image source={Images.signupHero} style={styles.heroImg} resizeMode="cover" />
-        </View>
+        <Text style={styles.heading} maxFontSizeMultiplier={1.2}>Create Your Account</Text>
+        <Text style={styles.subtitle} maxFontSizeMultiplier={1.2}>Join us and discover your style.</Text>
 
-        <Text style={styles.heading}>Create Your Account</Text>
-        <Text style={styles.subtitle}>Join us and discover your style.</Text>
+        {errorMsg ? (
+          <SmoothTransitionView transitionKey={errorMsg} animateOnMount duration={180} style={styles.errorBanner}>
+            <Text style={styles.errorText}>{errorMsg}</Text>
+          </SmoothTransitionView>
+        ) : null}
 
         <View style={styles.inputRow}>
           <User size={16} color={Colors.textMuted} />
@@ -160,22 +204,31 @@ export const SignUpScreen: React.FC<Props> = ({ navigation }) => {
         </View>
 
         <Text style={styles.sectionLabel}>GENDER</Text>
-        <View style={styles.genderRow}>
-          {GENDERS.map(item => {
-            const active = gender === item;
-            return (
-              <TouchableOpacity
-                key={item}
-                style={[styles.genderChip, active && styles.genderChipActive]}
-                onPress={() => {
-                  animateLayout('ease');
-                  setGender(item);
-                }}>
-                <Text style={[styles.genderText, active && styles.genderTextActive]}>{item}</Text>
-              </TouchableOpacity>
-            );
-          })}
-        </View>
+        <SmoothTransitionView transitionKey={gender} duration={160} slideOffset={2}>
+          <View style={[styles.genderRow, isCompact && styles.genderRowWrap]}>
+            {GENDERS.map(item => {
+              const active = gender === item;
+              return (
+                <TouchableOpacity
+                  key={item}
+                  style={[
+                    styles.genderChip,
+                    isCompact && styles.genderChipCompact,
+                    active && styles.genderChipActive,
+                  ]}
+                  onPress={() => setGender(item)}>
+                  <Text
+                    numberOfLines={1}
+                    adjustsFontSizeToFit
+                    maxFontSizeMultiplier={1.1}
+                    style={[styles.genderText, active && styles.genderTextActive]}>
+                    {item}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
+          </View>
+        </SmoothTransitionView>
 
         <TouchableOpacity
           style={styles.agreeRow}
@@ -212,13 +265,13 @@ export const SignUpScreen: React.FC<Props> = ({ navigation }) => {
         </View>
 
         <View style={styles.socialRow}>
-          <TouchableOpacity style={styles.socialBtn} onPress={handleCreate}>
+          <TouchableOpacity style={styles.socialBtn} onPress={handleSocialCreate}>
             <Text style={{ fontSize: 17 }}></Text>
-            <Text style={styles.socialLabel}>Apple</Text>
+            <Text style={styles.socialLabel} maxFontSizeMultiplier={1.15}>Apple</Text>
           </TouchableOpacity>
-          <TouchableOpacity style={styles.socialBtn} onPress={handleCreate}>
+          <TouchableOpacity style={styles.socialBtn} onPress={handleSocialCreate}>
             <Text style={{ fontSize: 15, fontWeight: '700', color: '#4285F4' }}>G</Text>
-            <Text style={styles.socialLabel}>Google</Text>
+            <Text style={styles.socialLabel} maxFontSizeMultiplier={1.15}>Google</Text>
           </TouchableOpacity>
         </View>
 
@@ -235,26 +288,25 @@ export const SignUpScreen: React.FC<Props> = ({ navigation }) => {
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: Colors.bg },
-  scroll: { paddingHorizontal: 20, paddingBottom: 30 },
+  scroll: { paddingHorizontal: 20, paddingTop: 14, paddingBottom: 30 },
   topBar: {
+    height: 54,
+    paddingHorizontal: 16,
+    backgroundColor: Colors.bg,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingVertical: 12,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: Colors.border,
   },
   headerTitle: {
     fontFamily: Fonts.serif,
-    fontSize: 16,
+    fontSize: 15,
     letterSpacing: 1.5,
     color: Colors.textPrimary,
   },
-  accountBadge: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    backgroundColor: Colors.obsidian,
-    alignItems: 'center',
-    justifyContent: 'center',
+  topSpacer: {
+    width: 28,
   },
   heroWrap: {
     marginTop: 6,
@@ -315,6 +367,9 @@ const styles = StyleSheet.create({
     gap: 8,
     marginBottom: 18,
   },
+  genderRowWrap: {
+    flexWrap: 'wrap',
+  },
   genderChip: {
     flex: 1,
     minHeight: 40,
@@ -323,6 +378,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 8,
+  },
+  genderChipCompact: {
+    flexGrow: 1,
+    flexBasis: '45%',
   },
   genderChipActive: {
     backgroundColor: Colors.obsidian,
@@ -389,9 +448,10 @@ const styles = StyleSheet.create({
   socialLabel: { fontFamily: Fonts.sans, fontSize: 13, fontWeight: '600', color: Colors.textPrimary },
   loginFooter: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     justifyContent: 'center',
     alignItems: 'center',
-    gap: 18,
+    gap: 12,
     marginTop: 20,
   },
   loginPrompt: { fontFamily: Fonts.sans, fontSize: 12.5, color: Colors.textSecondary },
@@ -401,5 +461,19 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: Colors.textPrimary,
     textDecorationLine: 'underline',
+  },
+  errorBanner: {
+    backgroundColor: Colors.dangerBg,
+    borderRadius: Radii.md,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    marginBottom: 14,
+  },
+  errorText: {
+    fontFamily: Fonts.sans,
+    fontSize: 12,
+    color: Colors.danger,
+    fontWeight: '600',
+    textAlign: 'center',
   },
 });

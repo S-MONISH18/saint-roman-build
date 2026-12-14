@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Check, RotateCcw, Ruler, X } from 'lucide-react-native';
@@ -7,7 +7,6 @@ import { useApp } from '../../context/AppContext';
 import { Colors, Fonts, Radii } from '../../theme/tokens';
 import { FilterState, RootStackParamList } from '../../types';
 import { applyProductFilters, EMPTY_FILTER } from '../../utils/filtering';
-import { animateLayout } from '../../utils/motion';
 import { useResponsive } from '../../utils/responsive';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'RefineFilter'>;
@@ -24,27 +23,51 @@ const SHADES = [
   { name: 'Raw Taupe', hex: '#9D8E7C' },
 ];
 const PRICE_TIERS = ['Under ₹1,000', '₹1,000 – ₹2,000', 'Above ₹2,000'];
-const FABRICS = [
-  { name: 'French Chantilly Lace', sub: 'Hand-loomed scalloped border', count: 18 },
-  { name: '22-Momme Mulberry Silk', sub: 'Grade 6A lustrous weave', count: 12 },
-  { name: 'Featherlight Micro-Modal', sub: 'Second-skin breathability', count: 14 },
+const FABRIC_DEFS = [
+  { name: 'French Chantilly Lace', keyword: 'lace', sub: 'Hand-loomed scalloped border' },
+  { name: '22-Momme Mulberry Silk', keyword: 'silk', sub: 'Grade 6A lustrous weave' },
+  { name: 'Featherlight Micro-Modal', keyword: 'modal', sub: 'Second-skin breathability' },
 ];
 
 export const RefineFilterScreen: React.FC<Props> = ({ navigation, route }) => {
   const { mode, currentFilter, filterScope = 'category' } = route.params;
   const { products, setScopeFilter } = useApp();
-  const { width } = useResponsive();
+  const { width, contentMaxWidth, isTablet } = useResponsive();
   const [filter, setFilter] = useState<FilterState>(currentFilter);
 
-  const sizeBoxWidth = Math.floor((Math.max(240, width - 68) - 32) / 5);
+  useEffect(() => {
+    setFilter(currentFilter);
+  }, [currentFilter]);
+
+  const effectiveWidth = contentMaxWidth ? Math.min(width, contentMaxWidth) : width;
+  const sizeCols = isTablet ? 7 : 5;
+  const sizeBoxWidth = Math.floor((Math.max(240, effectiveWidth - 68) - 8 * (sizeCols - 1)) / sizeCols);
+
+  const scopedSource = useMemo(() => {
+    if (filterScope === 'offer') return products.filter(p => p.discountPercent || p.isOffer);
+    return products;
+  }, [products, filterScope]);
 
   const matchingCount = useMemo(
-    () => applyProductFilters(products, filter).length,
-    [products, filter],
+    () => applyProductFilters(scopedSource, filter).length,
+    [scopedSource, filter],
+  );
+
+  const fabricsWithCounts = useMemo(
+    () =>
+      FABRIC_DEFS.map(f => ({
+        ...f,
+        count: scopedSource.filter(
+          p =>
+            p.fabric.toLowerCase().includes(f.keyword) ||
+            p.title.toLowerCase().includes(f.keyword) ||
+            p.description.toLowerCase().includes(f.keyword),
+        ).length,
+      })),
+    [scopedSource],
   );
 
   const toggleItem = (key: 'silhouettes' | 'bandSizes' | 'sizes' | 'colors' | 'fabrics', val: string) => {
-    animateLayout('ease');
     setFilter(prev => {
       const list = prev[key];
       return {
@@ -55,7 +78,6 @@ export const RefineFilterScreen: React.FC<Props> = ({ navigation, route }) => {
   };
 
   const resetAll = () => {
-    animateLayout('ease');
     setFilter(EMPTY_FILTER);
   };
 
@@ -67,7 +89,7 @@ export const RefineFilterScreen: React.FC<Props> = ({ navigation, route }) => {
   const silhouettes = mode === 'panties' ? SILHOUETTES_PANTY : SILHOUETTES_BRA;
 
   return (
-    <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
+    <SafeAreaView style={styles.safe} edges={['top', 'bottom', 'left', 'right']}>
       <View style={styles.header}>
         <TouchableOpacity onPress={() => navigation.goBack()} hitSlop={8}>
           <X size={21} color={Colors.textPrimary} />
@@ -81,7 +103,12 @@ export const RefineFilterScreen: React.FC<Props> = ({ navigation, route }) => {
         </TouchableOpacity>
       </View>
 
-      <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
+      <ScrollView
+        contentContainerStyle={[
+          styles.scroll,
+          contentMaxWidth ? { maxWidth: contentMaxWidth, width: '100%', alignSelf: 'center' } : null,
+        ]}
+        showsVerticalScrollIndicator={false}>
         <View style={styles.rowBetween}>
           <Text style={styles.sectionTitle}>Silhouette</Text>
           <Text style={styles.metaText}>{silhouettes.length} STYLES</Text>
@@ -168,11 +195,12 @@ export const RefineFilterScreen: React.FC<Props> = ({ navigation, route }) => {
               <TouchableOpacity
                 key={tier}
                 style={[styles.priceBtn, active && styles.priceBtnActive]}
-                onPress={() => {
-                  animateLayout('ease');
-                  setFilter(p => ({ ...p, priceTier: active ? null : tier }));
-                }}>
-                <Text style={[styles.priceText, active && styles.priceTextActive]}>
+                onPress={() => setFilter(p => ({ ...p, priceTier: active ? null : tier }))}>
+                <Text
+                  style={[styles.priceText, active && styles.priceTextActive]}
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                  maxFontSizeMultiplier={1.1}>
                   {active ? `✓ ${tier}` : tier}
                 </Text>
               </TouchableOpacity>
@@ -185,7 +213,7 @@ export const RefineFilterScreen: React.FC<Props> = ({ navigation, route }) => {
           <Text style={styles.sectionTitle}>Materiality</Text>
           <Text style={styles.metaText}>TACTILE WEAVES</Text>
         </View>
-        {FABRICS.map(f => {
+        {fabricsWithCounts.map(f => {
           const active = filter.fabrics.includes(f.name);
           return (
             <TouchableOpacity
@@ -208,12 +236,24 @@ export const RefineFilterScreen: React.FC<Props> = ({ navigation, route }) => {
         })}
       </ScrollView>
 
-      <View style={styles.footer}>
+      <View
+        style={[
+          styles.footer,
+          contentMaxWidth ? { maxWidth: contentMaxWidth, width: '100%', alignSelf: 'center' } : null,
+        ]}>
         <TouchableOpacity style={styles.clearBtn} onPress={resetAll}>
-          <Text style={styles.clearText}>CLEAR ALL</Text>
+          <Text style={styles.clearText} numberOfLines={1} maxFontSizeMultiplier={1.1}>
+            CLEAR ALL
+          </Text>
         </TouchableOpacity>
         <TouchableOpacity style={styles.applyBtn} onPress={handleApply}>
-          <Text style={styles.applyText}>APPLY FILTERS ({matchingCount} PIECES)</Text>
+          <Text
+            style={styles.applyText}
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            maxFontSizeMultiplier={1.1}>
+            APPLY FILTERS ({matchingCount} PIECES)
+          </Text>
         </TouchableOpacity>
       </View>
     </SafeAreaView>
@@ -228,15 +268,16 @@ const styles = StyleSheet.create({
   materialRow: { marginTop: 22, marginBottom: 10 },
   fabricGlyph: { fontWeight: '700', color: Colors.gold },
   header: {
-    height: 58,
-    paddingHorizontal: 18,
+    height: 54,
+    paddingHorizontal: 16,
+    backgroundColor: Colors.bg,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: Colors.border,
   },
-  headerTitle: { fontFamily: Fonts.serif, fontSize: 20, color: Colors.textPrimary },
+  headerTitle: { fontFamily: Fonts.serif, fontSize: 17, color: Colors.textPrimary },
   resetRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   resetText: { fontFamily: Fonts.sans, fontSize: 10.5, fontWeight: '700', color: Colors.textSecondary },
   resetCircle: { width: 30, height: 30, borderRadius: 15, backgroundColor: Colors.surfaceSand, alignItems: 'center', justifyContent: 'center' },
@@ -278,17 +319,18 @@ const styles = StyleSheet.create({
   sizeBoxText: { fontFamily: Fonts.sans, fontSize: 13, fontWeight: '600', color: Colors.textPrimary },
   sizeBoxTextActive: { color: Colors.white },
   selectedShade: { fontFamily: Fonts.sans, fontSize: 11.5, fontStyle: 'italic', color: Colors.textMuted },
-  shadesRow: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 14 },
-  shadeItem: { alignItems: 'center', flex: 1 },
+  shadesRow: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: 8, marginTop: 14 },
+  shadeItem: { alignItems: 'center', minWidth: 56, flex: 1 },
   shadeOuter: { width: 42, height: 42, borderRadius: 21, padding: 3, borderWidth: 1.5, borderColor: 'transparent', alignItems: 'center', justifyContent: 'center' },
   shadeOuterActive: { borderColor: Colors.obsidian },
   shadeInner: { width: 32, height: 32, borderRadius: 16, borderWidth: 0.5, borderColor: Colors.borderStrong },
   shadeLabel: { fontFamily: Fonts.sans, fontSize: 10.5, color: Colors.textSecondary, marginTop: 5, textAlign: 'center' },
-  priceRow: { flexDirection: 'row', gap: 8, marginTop: 12 },
+  priceRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 12 },
   priceBtn: {
     flex: 1,
+    minWidth: 94,
     paddingVertical: 12,
-    paddingHorizontal: 6,
+    paddingHorizontal: 8,
     borderRadius: Radii.md,
     backgroundColor: Colors.white,
     borderWidth: StyleSheet.hairlineWidth,
@@ -332,7 +374,8 @@ const styles = StyleSheet.create({
     borderTopColor: Colors.border,
   },
   clearBtn: {
-    width: 116,
+    paddingHorizontal: 16,
+    minWidth: 96,
     height: 48,
     borderRadius: Radii.pill,
     borderWidth: 1,
@@ -345,6 +388,7 @@ const styles = StyleSheet.create({
   applyBtn: {
     flex: 1,
     height: 48,
+    paddingHorizontal: 14,
     borderRadius: Radii.pill,
     backgroundColor: Colors.obsidian,
     alignItems: 'center',

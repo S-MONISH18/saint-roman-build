@@ -8,28 +8,33 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { ChevronLeft, Clock, Lock, MessageSquare, Pencil, Smartphone, User } from 'lucide-react-native';
+import { ChevronLeft, Clock, Lock, MessageSquare, Pencil, Smartphone } from 'lucide-react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { Images } from '../../assets';
 import { MobileFormView } from '../../components/MobileFormView';
 import { Colors, Fonts, Radii } from '../../theme/tokens';
 import { RootStackParamList } from '../../types';
+import { useResponsive } from '../../utils/responsive';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'OtpVerification'>;
 
 export const OtpVerificationScreen: React.FC<Props> = ({ navigation, route }) => {
+  const { formMaxWidth, horizontalPadding } = useResponsive();
   const phone = route.params?.phone || '+91 •••••••421';
   const [digits, setDigits] = useState(['8', '4', '2', '', '', '']);
   const [focusedIdx, setFocusedIdx] = useState(3);
   const [seconds, setSeconds] = useState(48);
   const inputRefs = useRef<Array<React.ComponentRef<typeof TextInput> | null>>([]);
 
+  const hasRemaining = seconds > 0;
+
   useEffect(() => {
+    if (!hasRemaining) return;
     const id = setInterval(() => {
       setSeconds(s => (s > 0 ? s - 1 : 0));
     }, 1000);
     return () => clearInterval(id);
-  }, []);
+  }, [hasRemaining]);
 
   const updateDigit = (idx: number, val: string) => {
     const clean = val.replace(/\D/g, '');
@@ -73,21 +78,24 @@ export const OtpVerificationScreen: React.FC<Props> = ({ navigation, route }) =>
   };
 
   return (
-    <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
-      <MobileFormView contentContainerStyle={styles.scroll}>
-        <View style={styles.topBar}>
-          <TouchableOpacity onPress={() => navigation.goBack()} hitSlop={8}>
-            <ChevronLeft size={22} color={Colors.textPrimary} />
-          </TouchableOpacity>
-          <View style={{ alignItems: 'center' }}>
-            <Text style={styles.topTitle}>DONE</Text>
-            <Text style={styles.topSub}>ATELIER</Text>
-          </View>
-          <View style={styles.accountBadge}>
-            <User size={15} color={Colors.white} />
-          </View>
+    <SafeAreaView style={styles.safe} edges={['top', 'bottom', 'left', 'right']}>
+      <View style={styles.topBar}>
+        <TouchableOpacity onPress={() => navigation.goBack()} hitSlop={8}>
+          <ChevronLeft size={22} color={Colors.textPrimary} />
+        </TouchableOpacity>
+        <View style={{ alignItems: 'center' }}>
+          <Text style={styles.topTitle} numberOfLines={1} maxFontSizeMultiplier={1.15}>VERIFICATION</Text>
+          <Text style={styles.topSub} numberOfLines={1} maxFontSizeMultiplier={1.15}>SAINT ROMAN</Text>
         </View>
+        <View style={styles.topSpacer} />
+      </View>
 
+      <MobileFormView
+        contentContainerStyle={[
+          styles.scroll,
+          { paddingHorizontal: Math.max(horizontalPadding, 16) },
+          formMaxWidth ? { maxWidth: formMaxWidth, width: '100%', alignSelf: 'center' } : null,
+        ]}>
         <View style={styles.center}>
           <View style={styles.lockRingOuter}>
             <View style={styles.lockRingInner}>
@@ -108,11 +116,11 @@ export const OtpVerificationScreen: React.FC<Props> = ({ navigation, route }) =>
 
           <View style={styles.phonePill}>
             <Smartphone size={14} color={Colors.textSecondary} />
-            <Text style={styles.phoneText}>{phone}</Text>
+            <Text style={styles.phoneText} numberOfLines={1} maxFontSizeMultiplier={1.15}>{phone}</Text>
             <TouchableOpacity
               style={styles.changeRow}
               onPress={() => navigation.goBack()}>
-              <Text style={styles.changeText}>Change</Text>
+              <Text style={styles.changeText} maxFontSizeMultiplier={1.15}>Change</Text>
               <Pencil size={11} color={Colors.textSecondary} />
             </TouchableOpacity>
           </View>
@@ -132,6 +140,7 @@ export const OtpVerificationScreen: React.FC<Props> = ({ navigation, route }) =>
               keyboardType="number-pad"
               returnKeyType={i === 5 ? 'done' : 'next'}
               textContentType="oneTimeCode"
+              maxFontSizeMultiplier={1.15}
               style={[styles.otpBox, focusedIdx === i && styles.otpBoxActive]}
               textAlign="center"
             />
@@ -156,18 +165,18 @@ export const OtpVerificationScreen: React.FC<Props> = ({ navigation, route }) =>
         </View>
 
         <TouchableOpacity style={styles.primaryBtn} onPress={handleVerify} activeOpacity={0.85}>
-          <Text style={styles.primaryBtnText}>VERIFY & ENTER ATELIER →</Text>
+          <Text style={styles.primaryBtnText} maxFontSizeMultiplier={1.15}>VERIFY & ENTER ATELIER →</Text>
         </TouchableOpacity>
 
         <TouchableOpacity style={styles.whatsappBtn} onPress={() => setSeconds(48)}>
           <MessageSquare size={16} color={Colors.success} />
-          <Text style={styles.whatsappText}>SEND CODE VIA WHATSAPP</Text>
+          <Text style={styles.whatsappText} maxFontSizeMultiplier={1.15}>SEND CODE VIA WHATSAPP</Text>
         </TouchableOpacity>
 
         <View style={styles.maisonCard}>
-          <Image source={Images.otpCardThumb} style={styles.maisonThumb} resizeMode="cover" />
+          <Image source={Images.otpCardThumb} style={styles.maisonThumb} resizeMode="cover" fadeDuration={0} />
           <View style={{ flex: 1 }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 4 }}>
+            <View style={styles.maisonHeaderRow}>
               <Text style={styles.maisonBrand}>Maison Ellora</Text>
               <Text style={styles.maisonTag}>• SIGNATURE SERVICE</Text>
             </View>
@@ -183,23 +192,20 @@ export const OtpVerificationScreen: React.FC<Props> = ({ navigation, route }) =>
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: Colors.bg },
-  scroll: { paddingHorizontal: 20, paddingBottom: 28 },
+  scroll: { paddingHorizontal: 20, paddingTop: 16, paddingBottom: 28 },
   topBar: {
+    height: 54,
+    paddingHorizontal: 16,
+    backgroundColor: Colors.bg,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingVertical: 12,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: Colors.border,
   },
-  topTitle: { fontFamily: Fonts.serif, fontSize: 15, letterSpacing: 1.2, color: Colors.textPrimary },
-  topSub: { fontFamily: Fonts.sans, fontSize: 9, letterSpacing: 2.2, color: Colors.textMuted },
-  accountBadge: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    backgroundColor: Colors.obsidian,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
+  topTitle: { fontFamily: Fonts.serif, fontSize: 14, letterSpacing: 1.4, color: Colors.textPrimary },
+  topSub: { fontFamily: Fonts.sans, fontSize: 8.5, letterSpacing: 2, color: Colors.textMuted },
+  topSpacer: { width: 28 },
   center: { alignItems: 'center', marginTop: 10 },
   lockRingOuter: {
     width: 74,
@@ -258,6 +264,8 @@ const styles = StyleSheet.create({
   },
   phonePill: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'center',
     alignItems: 'center',
     gap: 8,
     backgroundColor: Colors.surfacePill,
@@ -265,8 +273,9 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     borderRadius: Radii.pill,
     marginBottom: 22,
+    maxWidth: '100%',
   },
-  phoneText: { fontFamily: Fonts.sans, fontSize: 13, fontWeight: '600', color: Colors.textPrimary },
+  phoneText: { fontFamily: Fonts.sans, fontSize: 13, fontWeight: '600', color: Colors.textPrimary, flexShrink: 1 },
   changeRow: { flexDirection: 'row', alignItems: 'center', gap: 4, marginLeft: 6 },
   changeText: { fontFamily: Fonts.sans, fontSize: 12, color: Colors.textSecondary },
   otpRow: {
@@ -345,6 +354,7 @@ const styles = StyleSheet.create({
     borderColor: Colors.border,
   },
   maisonThumb: { width: 58, height: 74, borderRadius: Radii.sm },
+  maisonHeaderRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6, marginBottom: 4 },
   maisonBrand: { fontFamily: Fonts.serifItalic, fontSize: 14, color: Colors.textPrimary },
   maisonTag: { fontFamily: Fonts.sans, fontSize: 9.5, letterSpacing: 1, color: Colors.gold, fontWeight: '700' },
   maisonBody: { fontFamily: Fonts.sans, fontSize: 12, color: Colors.textSecondary, lineHeight: 17 },

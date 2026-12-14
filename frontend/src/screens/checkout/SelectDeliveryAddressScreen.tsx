@@ -7,18 +7,25 @@ import { AtelierHeader } from '../../components/AtelierHeader';
 import { useApp } from '../../context/AppContext';
 import { Colors, Fonts, Radii } from '../../theme/tokens';
 import { RootStackParamList } from '../../types';
+import { useResponsive } from '../../utils/responsive';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'SelectDeliveryAddress'>;
 
 export const SelectDeliveryAddressScreen: React.FC<Props> = ({ navigation, route }) => {
   const insets = useSafeAreaInsets();
+  const { contentMaxWidth } = useResponsive();
   const { addresses, selectedAddressId, selectAddress, setDefaultAddress, deleteAddress } = useApp();
   const activeAddr = addresses.find(a => a.id === selectedAddressId) || addresses[0];
 
   return (
-    <SafeAreaView style={styles.safe} edges={['top']}>
+    <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
       <AtelierHeader variant="back" title="Select Delivery Address" showSearch={false} showBell={false} showBag={false} />
-      <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
+      <ScrollView
+        contentContainerStyle={[
+          styles.scroll,
+          contentMaxWidth ? { maxWidth: contentMaxWidth, width: '100%', alignSelf: 'center' } : null,
+        ]}
+        showsVerticalScrollIndicator={false}>
         <Text style={styles.stepText}>STEP 2 OF 3 • FULFILLMENT DESTINATION</Text>
         <Text style={styles.heading}>Select Delivery Address</Text>
         <Text style={styles.sub}>
@@ -53,7 +60,7 @@ export const SelectDeliveryAddressScreen: React.FC<Props> = ({ navigation, route
               style={[styles.addrCard, selected && styles.addrCardSelected]}
               onPress={() => selectAddress(addr.id)}>
               <View style={styles.rowBetween}>
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8, flex: 1, paddingRight: 8 }}>
                   <View style={styles.tagBadge}>
                     <Text style={styles.tagBadgeText}>{addr.tag}</Text>
                   </View>
@@ -68,8 +75,8 @@ export const SelectDeliveryAddressScreen: React.FC<Props> = ({ navigation, route
                 </View>
               </View>
 
-              <View style={[styles.rowBetween, { marginTop: 10 }]}>
-                <Text style={styles.name}>{addr.name}</Text>
+              <View style={[styles.rowBetweenWrap, { marginTop: 10 }]}>
+                <Text style={[styles.name, { flexShrink: 1 }]}>{addr.name}</Text>
                 <Text style={styles.phone}>{addr.phone}</Text>
               </View>
 
@@ -83,10 +90,10 @@ export const SelectDeliveryAddressScreen: React.FC<Props> = ({ navigation, route
                 </View>
               ) : null}
 
-              <View style={[styles.rowBetween, { marginTop: 12 }]}>
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flex: 1 }}>
+              <View style={[styles.rowBetweenWrap, { marginTop: 12 }]}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flex: 1, minWidth: 160 }}>
                   <Clock size={13} color={Colors.gold} />
-                  <Text style={styles.estText}>Est. Delivery: {addr.estimatedDelivery}</Text>
+                  <Text style={[styles.estText, { flex: 1 }]}>Est. Delivery: {addr.estimatedDelivery}</Text>
                 </View>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
                   {!addr.isDefault ? (
@@ -114,7 +121,7 @@ export const SelectDeliveryAddressScreen: React.FC<Props> = ({ navigation, route
             <Award size={17} color={Colors.gold} />
           </View>
           <View style={{ flex: 1 }}>
-            <Text style={styles.guaranteeTitle}>ELLORA ATELIER GUARANTEE</Text>
+            <Text style={styles.guaranteeTitle}>SAINT ROMAN ATELIER GUARANTEE</Text>
             <Text style={styles.guaranteeBody}>
               Every parcel is hand-packaged in our archival presentation box with ribbon closure,
               transported via climate-regulated luxury dispatch.
@@ -124,7 +131,12 @@ export const SelectDeliveryAddressScreen: React.FC<Props> = ({ navigation, route
       </ScrollView>
 
       {activeAddr ? (
-        <View style={[styles.stickyFooter, { paddingBottom: Math.max(16, insets.bottom) }]}>
+        <View
+          style={[
+            styles.stickyFooter,
+            { paddingBottom: Math.max(16, insets.bottom) },
+            contentMaxWidth ? { maxWidth: contentMaxWidth, width: '100%', alignSelf: 'center' } : null,
+          ]}>
           <View style={styles.deliverToRow}>
             <MapPin size={14} color={Colors.gold} />
             <Text style={styles.deliverToText} numberOfLines={1}>
@@ -168,6 +180,7 @@ const styles = StyleSheet.create({
   addTitle: { fontFamily: Fonts.sans, fontSize: 14, fontWeight: '700', color: Colors.textPrimary },
   addSub: { fontFamily: Fonts.sans, fontSize: 11.5, color: Colors.textSecondary, marginTop: 2 },
   rowBetween: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  rowBetweenWrap: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 6 },
   savedLabel: { fontFamily: Fonts.sans, fontSize: 10, letterSpacing: 1, fontWeight: '700', color: Colors.textSecondary },
   curatedTag: { fontFamily: Fonts.sans, fontSize: 10, letterSpacing: 1, fontWeight: '700', color: Colors.gold },
   addrCard: {

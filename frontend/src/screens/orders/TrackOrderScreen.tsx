@@ -1,60 +1,94 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Image, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Check, Copy, Headphones, MapPin, Plane, Truck } from 'lucide-react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { AtelierHeader } from '../../components/AtelierHeader';
+import { MaisonCareStatusPage } from '../../components/MaisonCareBox';
 import { useApp } from '../../context/AppContext';
 import { Colors, Fonts, Radii } from '../../theme/tokens';
 import { RootStackParamList } from '../../types';
+import { navigateToTab } from '../../utils/navigation';
+import { useResponsive } from '../../utils/responsive';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'TrackOrder'>;
 
 export const TrackOrderScreen: React.FC<Props> = ({ navigation, route }) => {
   const { orders } = useApp();
+  const { contentMaxWidth } = useResponsive();
   const order = orders.find(o => o.id === route.params.orderId) || orders[0];
-  const first = order.items[0];
   const [copiedAwb, setCopiedAwb] = useState(false);
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (timerRef.current) clearTimeout(timerRef.current);
+    };
+  }, []);
+
+  if (!order) {
+    return (
+      <MaisonCareStatusPage
+        headerSubtitle="TRACK ORDER"
+        eyebrow="ATELIER DISPATCH"
+        headline="No order to track."
+        description="Once you place an order, live courier milestones will appear here."
+        careLines={['Your Saint Roman concierge is always available to assist.']}
+        primaryLabel="EXPLORE ATELIER"
+        onPrimaryPress={() => navigateToTab(navigation, 'Home')}
+      />
+    );
+  }
+
+  const first = order.items[0];
+  const isDelivered = order.status === 'DELIVERED';
+  const isEnRoute = order.status === 'VALET EN ROUTE';
 
   const handleCopyAwb = () => {
     setCopiedAwb(true);
-    setTimeout(() => setCopiedAwb(false), 1600);
+    if (timerRef.current) clearTimeout(timerRef.current);
+    timerRef.current = setTimeout(() => setCopiedAwb(false), 1600);
   };
 
   const steps = [
     {
       title: 'Order Confirmed',
-      time: 'Nov 28 • 4:25 PM',
+      time: order.date,
       desc: 'Payment verified and order authenticated by Saint Roman Maison.',
       state: 'done' as const,
     },
     {
       title: 'Processing',
-      time: 'Nov 29 • 10:30 AM',
+      time: isDelivered || isEnRoute ? 'Completed' : 'In Progress',
       desc: 'Bespoke atelier inspection, luxury gift boxing with wax seal, and archival packaging complete.',
       badge: '✓ Quality Inspected by Atelier Master',
-      state: 'active' as const,
+      state: isDelivered || isEnRoute ? ('done' as const) : ('active' as const),
     },
     {
       title: 'Shipped',
-      time: 'Est. Nov 29 • 1:30 PM',
+      time: isDelivered ? 'Delivered' : isEnRoute ? 'Live Now' : 'Upcoming',
       desc: `Handed over to ${order.courierName} for climate-regulated direct transit.`,
-      state: 'pending' as const,
+      state: isDelivered ? ('done' as const) : isEnRoute ? ('active' as const) : ('pending' as const),
     },
     {
       title: 'Delivered',
-      time: 'Est. Nov 29 • by 6:00 PM',
+      time: order.deliveredDate || order.estimatedArrival,
       desc: 'White-glove doorstep delivery and complimentary fit assistance at your destination.',
-      state: 'pending' as const,
+      state: isDelivered ? ('done' as const) : ('pending' as const),
     },
   ];
 
   return (
-    <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
+    <SafeAreaView style={styles.safe} edges={['top', 'bottom', 'left', 'right']}>
       <AtelierHeader variant="back" title="Track Order" showSearch={false} showBell={false} showBag={false} showConcierge showAccount />
-      <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
-        <View style={styles.rowBetween}>
-          <View>
+      <ScrollView
+        contentContainerStyle={[
+          styles.scroll,
+          contentMaxWidth ? { maxWidth: contentMaxWidth, width: '100%', alignSelf: 'center' } : null,
+        ]}
+        showsVerticalScrollIndicator={false}>
+        <View style={styles.rowBetweenWrap}>
+          <View style={{ flexShrink: 1 }}>
             <Text style={styles.eyebrow}>ORDER DOSSIER</Text>
             <Text style={styles.orderId}>{order.id}</Text>
           </View>
@@ -63,28 +97,30 @@ export const TrackOrderScreen: React.FC<Props> = ({ navigation, route }) => {
 
         {/* Estimated Delivery Card */}
         <View style={styles.card}>
-          <View style={styles.rowBetween}>
+          <View style={styles.rowBetweenWrap}>
             <Text style={styles.eyebrow}>• ESTIMATED DELIVERY</Text>
             <View style={styles.onSchedulePill}>
-              <Text style={styles.onScheduleText}>ON SCHEDULE</Text>
+              <Text style={styles.onScheduleText}>{isDelivered ? 'DELIVERED' : 'ON SCHEDULE'}</Text>
             </View>
           </View>
-          <Text style={styles.etaDate}>Tomorrow, Nov 29, 2026</Text>
-          <Text style={styles.etaTime}>Between 2:00 PM – 6:00 PM • White-Glove Valet</Text>
+          <Text style={styles.etaDate}>{order.estimatedArrival}</Text>
+          <Text style={styles.etaTime}>{order.courierName} • White-Glove Valet</Text>
         </View>
 
         {/* Item Card */}
-        <View style={styles.itemCard}>
-          <Image source={first.image} style={styles.itemImg} resizeMode="cover" />
-          <View style={{ flex: 1 }}>
-            <View style={styles.rowBetween}>
-              <Text style={styles.brand}>{first.brand}</Text>
-              <Text style={styles.price}>₹{first.price.toLocaleString('en-IN')}</Text>
+        {first ? (
+          <View style={styles.itemCard}>
+            <Image source={first.image} style={styles.itemImg} resizeMode="cover" fadeDuration={0} />
+            <View style={{ flex: 1 }}>
+              <View style={styles.rowBetween}>
+                <Text style={styles.brand}>{first.brand}</Text>
+                <Text style={styles.price}>₹{first.price.toLocaleString('en-IN')}</Text>
+              </View>
+              <Text style={styles.itemTitle}>{first.title}</Text>
+              <Text style={styles.itemMeta}>Size: {first.size} • {first.color} • Qty: {first.quantity}</Text>
             </View>
-            <Text style={styles.itemTitle}>{first.title}</Text>
-            <Text style={styles.itemMeta}>Size: {first.size} • {first.color} • Qty: {first.quantity}</Text>
           </View>
-        </View>
+        ) : null}
 
         {/* Tracking Status */}
         <View style={styles.rowBetween}>
@@ -109,8 +145,8 @@ export const TrackOrderScreen: React.FC<Props> = ({ navigation, route }) => {
                 {idx < steps.length - 1 ? <View style={styles.tlLine} /> : null}
               </View>
               <View style={styles.tlContent}>
-                <View style={styles.rowBetween}>
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                <View style={styles.rowBetweenWrap}>
+                  <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6, flex: 1 }}>
                     <Text style={styles.tlTitle}>{s.title}</Text>
                     {s.state === 'active' ? (
                       <View style={styles.inProgPill}>
@@ -134,7 +170,7 @@ export const TrackOrderScreen: React.FC<Props> = ({ navigation, route }) => {
         {/* Logistics Partner */}
         <View style={styles.card}>
           <View style={styles.rowBetween}>
-            <View>
+            <View style={{ flex: 1, paddingRight: 8 }}>
               <Text style={styles.eyebrow}>LOGISTICS PARTNER</Text>
               <Text style={styles.partnerName}>{order.courierName}</Text>
             </View>
@@ -143,7 +179,7 @@ export const TrackOrderScreen: React.FC<Props> = ({ navigation, route }) => {
             </View>
           </View>
           <View style={styles.awbBox}>
-            <View>
+            <View style={{ flex: 1, paddingRight: 8 }}>
               <Text style={styles.eyebrow}>AIR WAYBILL / AWB</Text>
               <Text style={styles.awbNum}>{order.awb}</Text>
             </View>
@@ -197,6 +233,7 @@ const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: Colors.bg },
   scroll: { padding: 16, paddingBottom: 34 },
   rowBetween: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  rowBetweenWrap: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 6 },
   eyebrow: { fontFamily: Fonts.sans, fontSize: 9.5, letterSpacing: 0.9, fontWeight: '700', color: Colors.gold },
   orderId: { fontFamily: Fonts.serif, fontSize: 20, color: Colors.textPrimary, marginTop: 2 },
   dateMeta: { fontFamily: Fonts.sans, fontSize: 11, color: Colors.textMuted },
@@ -242,6 +279,6 @@ const styles = StyleSheet.create({
   valetNoteText: { fontFamily: Fonts.sans, fontSize: 11.5, color: Colors.textSecondary },
   detailsBtn: { marginTop: 18, backgroundColor: Colors.obsidian, height: 52, borderRadius: Radii.pill, alignItems: 'center', justifyContent: 'center' },
   detailsBtnText: { fontFamily: Fonts.sans, fontSize: 12, fontWeight: '700', letterSpacing: 1, color: Colors.white },
-  conciergeCard: { marginTop: 12, backgroundColor: Colors.surfaceSand, borderRadius: Radii.pill, height: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
-  conciergeText: { fontFamily: Fonts.sans, fontSize: 12, fontWeight: '600', color: Colors.textPrimary },
+  conciergeCard: { marginTop: 12, backgroundColor: Colors.surfaceSand, borderRadius: Radii.pill, minHeight: 48, paddingHorizontal: 16, paddingVertical: 10, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
+  conciergeText: { flexShrink: 1, fontFamily: Fonts.sans, fontSize: 12, fontWeight: '600', color: Colors.textPrimary, textAlign: 'center' },
 });

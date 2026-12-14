@@ -25,13 +25,16 @@ import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { Images } from '../../assets';
 import { AtelierHeader } from '../../components/AtelierHeader';
 import { useApp } from '../../context/AppContext';
+import { COUPONS } from '../../data/catalog';
 import { Colors, Fonts, Radii } from '../../theme/tokens';
 import { RootStackParamList } from '../../types';
 import { navigateToTab } from '../../utils/navigation';
+import { useResponsive } from '../../utils/responsive';
 
 export const AccountScreen: React.FC = () => {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
-  const { user, wishlistIds, orders, signOut, setActiveLegalModal } = useApp();
+  const { user, wishlistIds, orders, fitProfile, paymentMethods, addresses, signOut, setActiveLegalModal } = useApp();
+  const { contentMaxWidth, horizontalPadding } = useResponsive();
 
   const handleSignOut = () => {
     signOut();
@@ -68,15 +71,19 @@ export const AccountScreen: React.FC = () => {
             <View style={styles.iconCircle}>
               <it.icon size={16} color={Colors.textPrimary} strokeWidth={1.7} />
             </View>
-            <View style={{ flex: 1 }}>
-              <Text style={styles.menuLabel}>{it.label}</Text>
+            <View style={{ flex: 1, paddingRight: 4 }}>
+              <Text style={styles.menuLabel} numberOfLines={1}>
+                {it.label}
+              </Text>
               <Text style={styles.menuSub} numberOfLines={1}>
                 {it.sub}
               </Text>
             </View>
             {it.badge ? (
               <View style={styles.badgePill}>
-                <Text style={styles.badgeText}>{it.badge}</Text>
+                <Text style={styles.badgeText} numberOfLines={1}>
+                  {it.badge}
+                </Text>
               </View>
             ) : null}
             {it.dot ? <View style={styles.greenDot} /> : null}
@@ -88,11 +95,17 @@ export const AccountScreen: React.FC = () => {
   );
 
   return (
-    <SafeAreaView style={styles.safe} edges={['top']}>
-      <AtelierHeader variant="back" title="Account" subtitle="SAINT ROMAN" showSearch={false} showBell={false} showBag={false} showAccount />
-      <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
+    <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
+      <AtelierHeader variant="back" title="Account" subtitle="SAINT ROMAN" showSearch={false} showBell showBag showConcierge />
+      <ScrollView
+        contentContainerStyle={[
+          styles.scroll,
+          { paddingHorizontal: horizontalPadding },
+        ]}
+        showsVerticalScrollIndicator={false}>
+        <View style={{ width: '100%', maxWidth: contentMaxWidth, alignSelf: 'center' }}>
         <View style={styles.rowBetween}>
-          <View>
+          <View style={{ flex: 1, paddingRight: 8 }}>
             <Text style={styles.eyebrow}>MAISON PRIVÉE</Text>
             <Text style={styles.dossierTitle}>Client Dossier</Text>
           </View>
@@ -105,11 +118,15 @@ export const AccountScreen: React.FC = () => {
         <View style={styles.profileCard}>
           <Image source={Images.avatarAadhavan} style={styles.avatar} resizeMode="cover" fadeDuration={0} />
           <View style={{ flex: 1 }}>
-            <Text style={styles.userName}>{user.name}</Text>
+            <Text style={styles.userName} numberOfLines={1}>
+              {user.name}
+            </Text>
             <Text style={styles.userEmail} numberOfLines={1}>
               {user.email}
             </Text>
-            <Text style={styles.userTier}>{user.tier}</Text>
+            <Text style={styles.userTier} numberOfLines={1}>
+              {user.tier}
+            </Text>
           </View>
           <TouchableOpacity
             style={styles.editBtn}
@@ -129,7 +146,7 @@ export const AccountScreen: React.FC = () => {
           {
             icon: Ruler,
             label: 'Sizing & Atelier Fit Profile',
-            sub: '40R Italian • Bespoke Drape Matrix',
+            sub: `${fitProfile.gender === 'MEN' ? 'Menswear' : 'Womenswear'} • ${fitProfile.unit} Bespoke Drape Matrix`,
             badge: 'Active',
             onPress: () => navigation.navigate('FitProfile'),
           },
@@ -139,7 +156,7 @@ export const AccountScreen: React.FC = () => {
           {
             icon: ShoppingBag,
             label: 'My Orders',
-            sub: 'Tracking history, white-glove dispatch',
+            sub: `${orders.length} ${orders.length === 1 ? 'Order' : 'Orders'} • White-glove dispatch`,
             badge: inTransitCount > 0 ? `• ${inTransitCount} In Transit` : undefined,
             onPress: () => navigation.navigate('MyOrders'),
           },
@@ -153,7 +170,7 @@ export const AccountScreen: React.FC = () => {
           {
             icon: MapPin,
             label: 'Saved Addresses',
-            sub: 'Residence, Atelier Office, Concierge',
+            sub: `${addresses.length} Saved ${addresses.length === 1 ? 'Location' : 'Locations'} • Concierge`,
             onPress: () => navigation.navigate('SavedAddresses'),
           },
         ])}
@@ -162,14 +179,16 @@ export const AccountScreen: React.FC = () => {
           {
             icon: CreditCard,
             label: 'Payment Methods',
-            sub: 'Infinite Card •• 8820, UPI Autopay',
+            sub: paymentMethods[0]
+              ? `${paymentMethods[0].label}${paymentMethods.length > 1 ? ` + ${paymentMethods.length - 1} more` : ''}`
+              : 'Add a sovereign payment method',
             onPress: () => navigation.navigate('SavedPaymentMethods'),
           },
           {
             icon: Gift,
             label: 'Coupons & Rewards',
             sub: 'Privilege vouchers & seasonal credits',
-            badge: '₹1,500 Available',
+            badge: `${COUPONS.length} Vouchers`,
             onPress: () => navigation.navigate('CouponsRewards'),
           },
         ])}
@@ -180,14 +199,18 @@ export const AccountScreen: React.FC = () => {
             label: 'Return & Exchange',
             sub: '14-day doorstep exchange active',
             onPress: () =>
-              navigation.navigate('ReturnExchange', { orderId: orders[0]?.id || '#SR-92841-LX' }),
+              orders[0]
+                ? navigation.navigate('ReturnExchange', { orderId: orders[0].id })
+                : navigation.navigate('MyOrders'),
           },
           {
             icon: IndianRupee,
             label: 'Refund Status',
             sub: 'Instant settlement ledger • All cleared',
             onPress: () =>
-              navigation.navigate('RefundStatus', { orderId: orders[0]?.id || '#SR-92841-LX' }),
+              orders[0]
+                ? navigation.navigate('RefundStatus', { orderId: orders[0].id })
+                : navigation.navigate('MyOrders'),
           },
           {
             icon: Headphones,
@@ -230,6 +253,7 @@ export const AccountScreen: React.FC = () => {
             <Text style={styles.versionText}>SAINT ROMAN ATELIER • V2.8.4</Text>
           </View>
           <Text style={styles.encText}>256-Bit TLS Sovereign Banking Grade Encryption</Text>
+        </View>
         </View>
       </ScrollView>
     </SafeAreaView>
@@ -285,7 +309,7 @@ const styles = StyleSheet.create({
   iconCircle: { width: 34, height: 34, borderRadius: 17, backgroundColor: Colors.surfacePill, alignItems: 'center', justifyContent: 'center' },
   menuLabel: { fontFamily: Fonts.sans, fontSize: 13.5, fontWeight: '600', color: Colors.textPrimary },
   menuSub: { fontFamily: Fonts.sans, fontSize: 11, color: Colors.textSecondary, marginTop: 2 },
-  badgePill: { backgroundColor: Colors.surfaceSand, paddingHorizontal: 8, paddingVertical: 4, borderRadius: Radii.pill },
+  badgePill: { backgroundColor: Colors.surfaceSand, paddingHorizontal: 8, paddingVertical: 4, borderRadius: Radii.pill, flexShrink: 1, maxWidth: '42%' },
   badgeText: { fontFamily: Fonts.sans, fontSize: 10, fontWeight: '700', color: Colors.gold },
   greenDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: Colors.success },
   signOutBtn: {
@@ -301,5 +325,5 @@ const styles = StyleSheet.create({
   signOutText: { fontFamily: Fonts.sans, fontSize: 11.5, fontWeight: '700', letterSpacing: 0.9, color: Colors.textPrimary },
   footerSeal: { alignItems: 'center', marginTop: 18, gap: 4 },
   versionText: { fontFamily: Fonts.sans, fontSize: 10.5, fontWeight: '700', letterSpacing: 0.9, color: Colors.textSecondary },
-  encText: { fontFamily: Fonts.sans, fontSize: 11, color: Colors.textMuted },
+  encText: { fontFamily: Fonts.sans, fontSize: 11, color: Colors.textMuted, textAlign: 'center' },
 });

@@ -67,13 +67,18 @@ const DIAGNOSES = [
 ];
 
 export const FittingGuideScreen: React.FC<Props> = ({ navigation }) => {
-  const { getGridItemWidth } = useResponsive();
-  const cupCardWidth = getGridItemWidth(64, 10, 2);
+  const { getGridItemWidth, contentMaxWidth, isCompact } = useResponsive();
+  const cupCardWidth = getGridItemWidth(64, 10);
 
   return (
-    <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
-      <AtelierHeader variant="back" showSearch={false} showBell={false} showBag={false} showConcierge />
-      <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
+    <SafeAreaView style={styles.safe} edges={['top', 'bottom', 'left', 'right']}>
+      <AtelierHeader variant="back" subtitle="SAINT ROMAN" showSearch={false} showBell={false} showBag={false} showConcierge />
+      <ScrollView
+        contentContainerStyle={[
+          styles.scroll,
+          contentMaxWidth ? { maxWidth: contentMaxWidth, width: '100%', alignSelf: 'center' } : null,
+        ]}
+        showsVerticalScrollIndicator={false}>
         <Text style={styles.pageTitle}>Bra Size Guide</Text>
         <Text style={styles.pageSub}>
           Understand your perfect fit. A master guide to anatomical sizing, precise measurements,
@@ -110,7 +115,7 @@ export const FittingGuideScreen: React.FC<Props> = ({ navigation }) => {
             </View>
           </View>
 
-          <View style={styles.twoCol}>
+          <View style={[styles.twoCol, isCompact && styles.twoColWrap]}>
             <View style={styles.miniCol}>
               <Text style={styles.eyebrow}>BASE ANCHOR</Text>
               <Text style={styles.miniHeading}>Band</Text>
@@ -118,7 +123,9 @@ export const FittingGuideScreen: React.FC<Props> = ({ navigation }) => {
                 Even numbers 28 through 44 calibrated to torso circumference.
               </Text>
               <View style={styles.bandDarkPill}>
-                <Text style={styles.bandDarkText}>28 • 30 • 32 • 34...</Text>
+                <Text style={styles.bandDarkText} numberOfLines={1} adjustsFontSizeToFit>
+                  28 • 30 • 32 • 34...
+                </Text>
               </View>
             </View>
             <View style={styles.miniCol}>
@@ -128,7 +135,9 @@ export const FittingGuideScreen: React.FC<Props> = ({ navigation }) => {
                 Cup letter represents contour depth relative to band frame.
               </Text>
               <View style={styles.cupSandPill}>
-                <Text style={styles.cupSandText}>A • B • C • D • DD • E</Text>
+                <Text style={styles.cupSandText} numberOfLines={1} adjustsFontSizeToFit>
+                  A • B • C • D • DD • E
+                </Text>
               </View>
             </View>
           </View>
@@ -163,12 +172,12 @@ export const FittingGuideScreen: React.FC<Props> = ({ navigation }) => {
           },
         ].map(step => (
           <View key={step.num} style={styles.card}>
-            <View style={styles.rowBetween}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+            <View style={styles.rowBetweenWrap}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1 }}>
                 <View style={styles.numDark}>
                   <Text style={styles.numDarkText}>{step.num}</Text>
                 </View>
-                <Text style={styles.measureTitle}>{step.title}</Text>
+                <Text style={[styles.measureTitle, { flex: 1 }]}>{step.title}</Text>
               </View>
               <View style={styles.tagPill}>
                 <Text style={styles.tagPillText}>{step.tag}</Text>
@@ -218,8 +227,8 @@ export const FittingGuideScreen: React.FC<Props> = ({ navigation }) => {
           <View style={styles.cupGrid}>
             {CUPS.map(c => (
               <View key={c.cup} style={[styles.cupCard, { width: cupCardWidth }]}>
-                <View>
-                  <Text style={styles.cupDiff}>{c.diff}</Text>
+                <View style={{ flex: 1, paddingRight: 6 }}>
+                  <Text style={styles.cupDiff} numberOfLines={1} adjustsFontSizeToFit>{c.diff}</Text>
                   <Text style={styles.cupName}>{c.cup}</Text>
                 </View>
                 <View style={styles.cupBadge}>
@@ -235,15 +244,15 @@ export const FittingGuideScreen: React.FC<Props> = ({ navigation }) => {
         <Text style={styles.secHeading}>Evaluating Your Silhouette</Text>
         {DIAGNOSES.map(d => (
           <View key={d.title} style={styles.card}>
-            <View style={styles.rowBetween}>
-              <Text style={styles.diagTitle}>{d.title}</Text>
+            <View style={styles.rowBetweenWrap}>
+              <Text style={[styles.diagTitle, { flexShrink: 1 }]}>{d.title}</Text>
               <View style={[styles.tagPill, d.ideal && { backgroundColor: Colors.surfaceSand }]}>
                 <Text style={[styles.tagPillText, d.ideal && { color: Colors.gold }]}>{d.tag}</Text>
               </View>
             </View>
             <Text style={styles.diagDesc}>{d.desc}</Text>
             <View style={styles.diagActionBar}>
-              <Text style={styles.diagActionLabel}>
+              <Text style={[styles.diagActionLabel, { flexShrink: 1 }]}>
                 {d.ideal ? d.action : 'Recommended Adjustment'}
               </Text>
               {!d.ideal ? <Text style={styles.diagActionVal}>{d.action}</Text> : null}
@@ -298,7 +307,8 @@ const styles = StyleSheet.create({
   specTitle: { fontFamily: Fonts.sans, fontSize: 12, fontWeight: '700', color: Colors.textPrimary },
   specSub: { fontFamily: Fonts.sans, fontSize: 11, color: Colors.textSecondary, marginTop: 2 },
   twoCol: { flexDirection: 'row', gap: 10 },
-  miniCol: { flex: 1, backgroundColor: Colors.bg, borderRadius: Radii.lg, padding: 12 },
+  twoColWrap: { flexWrap: 'wrap' },
+  miniCol: { flex: 1, minWidth: 130, backgroundColor: Colors.bg, borderRadius: Radii.lg, padding: 12 },
   miniHeading: { fontFamily: Fonts.serif, fontSize: 18, color: Colors.textPrimary, marginBottom: 4 },
   miniDesc: { fontFamily: Fonts.sans, fontSize: 11.5, color: Colors.textSecondary, lineHeight: 17, marginBottom: 10 },
   bandDarkPill: { backgroundColor: Colors.obsidian, padding: 8, borderRadius: Radii.sm },
@@ -306,6 +316,7 @@ const styles = StyleSheet.create({
   cupSandPill: { backgroundColor: Colors.surfaceSand, padding: 8, borderRadius: Radii.sm },
   cupSandText: { fontFamily: Fonts.sans, fontSize: 10, fontWeight: '700', color: Colors.textPrimary },
   rowBetween: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  rowBetweenWrap: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
   measureTitle: { fontFamily: Fonts.serif, fontSize: 17, color: Colors.textPrimary },
   tagPill: { backgroundColor: Colors.surfacePill, paddingHorizontal: 9, paddingVertical: 4, borderRadius: Radii.pill },
   tagPillText: { fontFamily: Fonts.sans, fontSize: 9, fontWeight: '700', color: Colors.textSecondary },
@@ -340,8 +351,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 9,
     flexDirection: 'row',
+    flexWrap: 'wrap',
     justifyContent: 'space-between',
     alignItems: 'center',
+    gap: 6,
   },
   diagActionLabel: { fontFamily: Fonts.sans, fontSize: 11.5, color: Colors.textSecondary },
   diagActionVal: { fontFamily: Fonts.sans, fontSize: 10.5, fontWeight: '700', color: Colors.textPrimary },

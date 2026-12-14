@@ -1,12 +1,21 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Animated, Easing, StyleSheet, Text, View } from 'react-native';
-import { BottomTabBar, BottomTabBarProps, createBottomTabNavigator } from '@react-navigation/bottom-tabs';
+import { Animated, Easing, StyleSheet, View } from 'react-native';
+import {
+  BottomTabBar,
+  BottomTabBarProps,
+  createBottomTabNavigator,
+} from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Bookmark, Home, LayoutGrid, Sparkles, UserCircle } from 'lucide-react-native';
 import { AtelierHeader } from '../components/AtelierHeader';
+import {
+  bottomNavBarStyles,
+  TAB_BAR_BASE_HEIGHT,
+  TabBarGlyph,
+  TabBarLabel,
+} from '../components/BottomNavBar';
 import { SegmentTabs } from '../components/SegmentTabs';
-import { Colors, Fonts } from '../theme/tokens';
+import { Colors } from '../theme/tokens';
 import { DepartmentTab, RootStackParamList } from '../types';
 import { registerTabDispatcher } from '../utils/navigation';
 
@@ -82,51 +91,79 @@ import { HelpSupportScreen } from '../screens/account/HelpSupportScreen';
 const Stack = createNativeStackNavigator<RootStackParamList>();
 const Tab = createBottomTabNavigator();
 
-interface TabIconProps {
-  routeName: string;
-  focused: boolean;
-}
+const ALL_DEPTS: DepartmentTab[] = ['OFFER', 'NEW IN', 'WOMEN', 'MEN', 'KIDS'];
 
-const TabIcon: React.FC<TabIconProps> = ({ routeName, focused }) => {
-  const color = focused ? Colors.textPrimary : Colors.textSecondary;
-  const strokeWidth = focused ? 2 : 1.5;
-  let IconComp = Home;
-  if (routeName === 'Categories') IconComp = LayoutGrid;
-  if (routeName === 'Explore') IconComp = Sparkles;
-  if (routeName === 'Saved') IconComp = Bookmark;
-  if (routeName === 'Profile') IconComp = UserCircle;
-
-  return (
-    <View style={styles.tabItem}>
-      <IconComp size={20} color={color} strokeWidth={strokeWidth} />
-      <Text
-        maxFontSizeMultiplier={1.15}
-        numberOfLines={1}
-        style={[styles.tabLabel, focused && styles.tabLabelFocused]}>
-        {routeName}
-      </Text>
-      {focused ? <View style={styles.activeDot} /> : <View style={styles.dotSpacer} />}
-    </View>
-  );
+const TAB_TRANSITION_SPEC = {
+  animation: 'timing' as const,
+  config: {
+    duration: 210,
+    easing: Easing.out(Easing.cubic),
+  },
 };
 
-const ALL_DEPTS: DepartmentTab[] = ['OFFER', 'NEW IN', 'WOMEN', 'MEN', 'KIDS'];
+const tabSceneInterpolator = ({ current }: { current: { progress: Animated.Value } }) => ({
+  sceneStyle: {
+    opacity: current.progress.interpolate({
+      inputRange: [-1, -0.5, 0, 0.5, 1],
+      outputRange: [0, 0.6, 1, 0.6, 0],
+    }),
+    transform: [
+      {
+        translateX: current.progress.interpolate({
+          inputRange: [-1, 0, 1],
+          outputRange: [-16, 0, 16],
+        }),
+      },
+    ],
+  },
+});
 
 const DepartmentPane: React.FC<{
   dept: DepartmentTab;
   isActive: boolean;
+  direction: number;
   onSelect: (tab: DepartmentTab) => void;
-}> = ({ dept, isActive, onSelect }) => {
+}> = ({ dept, isActive, direction, onSelect }) => {
   const opacity = useRef(new Animated.Value(isActive ? 1 : 0)).current;
+  const translateX = useRef(new Animated.Value(0)).current;
+  const isFirst = useRef(true);
+  const animRef = useRef<Animated.CompositeAnimation | null>(null);
 
   useEffect(() => {
-    Animated.timing(opacity, {
-      toValue: isActive ? 1 : 0,
-      duration: isActive ? 180 : 140,
-      easing: Easing.out(Easing.cubic),
-      useNativeDriver: true,
-    }).start();
-  }, [isActive, opacity]);
+    if (isFirst.current) {
+      isFirst.current = false;
+      opacity.setValue(isActive ? 1 : 0);
+      translateX.setValue(0);
+      return;
+    }
+
+    animRef.current?.stop();
+    if (isActive) {
+      translateX.setValue(direction * 14);
+    }
+
+    const anim = Animated.parallel([
+      Animated.timing(opacity, {
+        toValue: isActive ? 1 : 0,
+        duration: isActive ? 210 : 160,
+        easing: Easing.out(Easing.cubic),
+        useNativeDriver: true,
+      }),
+      Animated.timing(translateX, {
+        toValue: isActive ? 0 : -direction * 10,
+        duration: isActive ? 210 : 160,
+        easing: Easing.out(Easing.cubic),
+        useNativeDriver: true,
+      }),
+    ]);
+
+    animRef.current = anim;
+    anim.start();
+
+    return () => {
+      anim.stop();
+    };
+  }, [isActive, direction, opacity, translateX]);
 
   return (
     <Animated.View
@@ -135,6 +172,7 @@ const DepartmentPane: React.FC<{
         styles.deptPane,
         {
           opacity,
+          transform: [{ translateX }],
           zIndex: isActive ? 2 : 1,
         },
       ]}>
@@ -161,7 +199,19 @@ const CategoriesTabRoot: React.FC<any> = ({ route }) => {
   const initialDept: DepartmentTab = route?.params?.department || 'NEW IN';
   const [activeDept, setActiveDept] = useState<DepartmentTab>(initialDept);
   const [mountedDepts, setMountedDepts] = useState<DepartmentTab[]>([initialDept]);
+  const [direction, setDirection] = useState<number>(1);
   const lastTokenRef = useRef<number | undefined>(route?.params?.navToken);
+
+  const switchDept = (nextDept: DepartmentTab) => {
+    setActiveDept(prev => {
+      if (prev === nextDept) return prev;
+      const prevIdx = ALL_DEPTS.indexOf(prev);
+      const nextIdx = ALL_DEPTS.indexOf(nextDept);
+      setDirection(nextIdx >= prevIdx ? 1 : -1);
+      return nextDept;
+    });
+    setMountedDepts(prev => (prev.includes(nextDept) ? prev : [...prev, nextDept]));
+  };
 
   useEffect(() => {
     const nextDept = route?.params?.department as DepartmentTab | undefined;
@@ -169,27 +219,21 @@ const CategoriesTabRoot: React.FC<any> = ({ route }) => {
     if (!nextDept) return;
     if (token !== undefined && lastTokenRef.current === token) return;
     lastTokenRef.current = token;
-    setMountedDepts(prev => (prev.includes(nextDept) ? prev : [...prev, nextDept]));
-    setActiveDept(nextDept);
+    switchDept(nextDept);
   }, [route?.params]);
 
-  const handleSelectDept = (next: DepartmentTab) => {
-    if (next === activeDept) return;
-    setMountedDepts(prev => (prev.includes(next) ? prev : [...prev, next]));
-    setActiveDept(next);
-  };
-
   return (
-    <SafeAreaView style={styles.categoriesSafe} edges={['top']}>
+    <SafeAreaView style={styles.categoriesSafe} edges={['top', 'left', 'right']}>
       <AtelierHeader variant="brand" />
-      <SegmentTabs active={activeDept} onSelect={handleSelectDept} />
+      <SegmentTabs active={activeDept} onSelect={switchDept} />
       <View style={styles.flexOne}>
         {ALL_DEPTS.filter(d => mountedDepts.includes(d)).map(dept => (
           <DepartmentPane
             key={dept}
             dept={dept}
             isActive={activeDept === dept}
-            onSelect={handleSelectDept}
+            direction={direction}
+            onSelect={switchDept}
           />
         ))}
       </View>
@@ -197,10 +241,15 @@ const CategoriesTabRoot: React.FC<any> = ({ route }) => {
   );
 };
 
-const makeTabBarIcon =
+const makeTabBarGlyph =
   (routeName: string) =>
   ({ focused }: { focused: boolean }) =>
-    <TabIcon routeName={routeName} focused={focused} />;
+    <TabBarGlyph routeName={routeName} focused={focused} />;
+
+const makeTabBarLabel =
+  (routeName: string) =>
+  ({ focused }: { focused: boolean }) =>
+    <TabBarLabel routeName={routeName} focused={focused} />;
 
 const MainTabBar: React.FC<BottomTabBarProps> = props => {
   useEffect(() => {
@@ -233,18 +282,32 @@ const MainTabs: React.FC<any> = ({ route }) => {
         headerShown: false,
         lazy: true,
         freezeOnBlur: false,
-        animation: 'fade',
+        animation: 'shift',
+        transitionSpec: TAB_TRANSITION_SPEC,
+        sceneStyleInterpolator: tabSceneInterpolator,
         tabBarHideOnKeyboard: true,
         sceneStyle: { backgroundColor: Colors.bg },
+        tabBarLabelPosition: 'below-icon',
         tabBarStyle: [
-          styles.tabBar,
+          bottomNavBarStyles.tabBar,
           {
-            height: 62 + insets.bottom,
-            paddingBottom: Math.max(6, insets.bottom),
+            height: TAB_BAR_BASE_HEIGHT + insets.bottom,
+            paddingTop: 8,
+            paddingBottom: Math.max(10, insets.bottom + 4),
           },
         ],
-        tabBarShowLabel: false,
-        tabBarIcon: makeTabBarIcon(tabRoute.name),
+        tabBarItemStyle: {
+          paddingHorizontal: 2,
+          paddingVertical: 2,
+        },
+        tabBarIconStyle: {
+          width: 26,
+          height: 24,
+          marginBottom: 4,
+        },
+        tabBarShowLabel: true,
+        tabBarLabel: makeTabBarLabel(tabRoute.name),
+        tabBarIcon: makeTabBarGlyph(tabRoute.name),
       })}>
       <Tab.Screen name="Home" component={HomeScreen} />
       <Tab.Screen
@@ -268,8 +331,10 @@ export const RootNavigator: React.FC = () => {
       screenOptions={{
         headerShown: false,
         animation: 'ios_from_right',
+        animationDuration: 260,
+        animationMatchesGesture: true,
         contentStyle: { backgroundColor: Colors.bg },
-        freezeOnBlur: true,
+        freezeOnBlur: false,
         gestureEnabled: true,
       }}>
       {/* Auth */}
@@ -278,9 +343,9 @@ export const RootNavigator: React.FC = () => {
       <Stack.Screen name="SignUp" component={SignUpScreen} />
       <Stack.Screen name="ForgotPassword" component={ForgotPasswordScreen} />
       <Stack.Screen name="OtpVerification" component={OtpVerificationScreen} />
-      <Stack.Screen name="PasswordResetSent" component={PasswordResetSentScreen} />
+      <Stack.Screen name="PasswordResetSent" component={PasswordResetSentScreen} options={{ animation: 'fade' }} />
       <Stack.Screen name="CreateNewPassword" component={CreateNewPasswordScreen} />
-      <Stack.Screen name="PasswordUpdated" component={PasswordUpdatedScreen} />
+      <Stack.Screen name="PasswordUpdated" component={PasswordUpdatedScreen} options={{ animation: 'fade' }} />
 
       {/* Main Tabs */}
       <Stack.Screen
@@ -306,10 +371,10 @@ export const RootNavigator: React.FC = () => {
       <Stack.Screen name="ProductDetails" component={ProductDetailsScreen} />
       <Stack.Screen name="FittingGuide" component={FittingGuideScreen} />
       <Stack.Screen name="WriteReview" component={WriteReviewScreen} />
-      <Stack.Screen name="ReviewSubmitted" component={ReviewSubmittedScreen} />
+      <Stack.Screen name="ReviewSubmitted" component={ReviewSubmittedScreen} options={{ animation: 'fade' }} />
 
       {/* Search */}
-      <Stack.Screen name="SearchScreen" component={SearchScreen} />
+      <Stack.Screen name="SearchScreen" component={SearchScreen} options={{ animation: 'fade_from_bottom' }} />
       <Stack.Screen name="RecentSearches" component={RecentSearchesScreen} />
       <Stack.Screen name="SearchSuggestions" component={SearchSuggestionsScreen} options={{ animation: 'fade' }} />
       <Stack.Screen name="SearchResults" component={SearchResultsScreen} />
@@ -361,39 +426,5 @@ const styles = StyleSheet.create({
     bottom: 0,
     left: 0,
     backgroundColor: Colors.bg,
-  },
-  tabBar: {
-    height: 62,
-    backgroundColor: Colors.bg,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: Colors.border,
-    paddingTop: 6,
-    paddingBottom: 6,
-  },
-  tabItem: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    width: 68,
-  },
-  tabLabel: {
-    fontFamily: Fonts.sans,
-    fontSize: 10.5,
-    color: Colors.textSecondary,
-    marginTop: 3,
-  },
-  tabLabelFocused: {
-    fontWeight: '700',
-    color: Colors.textPrimary,
-  },
-  activeDot: {
-    width: 4,
-    height: 4,
-    borderRadius: 2,
-    backgroundColor: Colors.textPrimary,
-    marginTop: 2,
-  },
-  dotSpacer: {
-    height: 4,
-    marginTop: 2,
   },
 });

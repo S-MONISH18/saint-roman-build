@@ -8,70 +8,77 @@ import { AtelierHeader } from '../../components/AtelierHeader';
 import { useApp } from '../../context/AppContext';
 import { Colors, Fonts, Radii } from '../../theme/tokens';
 import { RootStackParamList } from '../../types';
-import { animateLayout } from '../../utils/motion';
+import { SmoothTransitionView } from '../../utils/motion';
 import { navigateToTab } from '../../utils/navigation';
 import { useResponsive } from '../../utils/responsive';
 
 export const WishlistScreen: React.FC = () => {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const { products, wishlistIds, toggleWishlist } = useApp();
-  const { getGridItemWidth } = useResponsive();
+  const { getGridItemWidth, getScaledHeight, contentMaxWidth } = useResponsive();
 
   const savedProducts = products.filter(p => wishlistIds.includes(p.id));
   const cardWidth = getGridItemWidth(36, 12);
+  const imgHeight = getScaledHeight(204, 0.34);
 
   return (
-    <SafeAreaView style={styles.safe} edges={['top']}>
-      <AtelierHeader variant="minimal" subtitle="SAVED & CURATED" />
-      <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
+    <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
+      <AtelierHeader variant="brand" />
+      <ScrollView
+        contentContainerStyle={[
+          styles.scroll,
+          contentMaxWidth ? { maxWidth: contentMaxWidth, width: '100%', alignSelf: 'center' } : null,
+        ]}
+        showsVerticalScrollIndicator={false}>
         <Text style={styles.eyebrow}>YOUR PRIVATE EDIT</Text>
         <Text style={styles.headline}>Saved silhouettes</Text>
         <Text style={styles.sub}>
           {savedProducts.length} pieces to return to, whenever you&apos;re ready.
         </Text>
 
-        {savedProducts.length === 0 ? (
-          <View style={styles.emptyBox}>
-            <Text style={styles.emptyTitle}>Your saved edit is empty</Text>
-            <Text style={styles.emptySub}>
-              Tap the heart icon on any piece across the atelier to curate your personal edit here.
-            </Text>
-          </View>
-        ) : (
-          <View style={styles.grid}>
-            {savedProducts.map(item => (
-              <TouchableOpacity
-                key={item.id}
-                activeOpacity={0.88}
-                style={[styles.card, { width: cardWidth }]}
-                onPress={() => navigation.navigate('ProductDetails', { productId: item.id })}>
-                <View style={styles.imgWrap}>
-                  <Image source={item.image} style={styles.img} resizeMode="cover" fadeDuration={0} />
-                  <TouchableOpacity
-                    style={styles.heartBtn}
-                    onPress={() => {
-                      animateLayout('ease');
-                      toggleWishlist(item.id);
-                    }}
-                    hitSlop={10}>
-                    <Heart size={14} color={Colors.danger} fill={Colors.danger} />
-                  </TouchableOpacity>
-                </View>
-                <View style={styles.cardBody}>
-                  <Text style={styles.title} numberOfLines={2}>
-                    {item.title}
-                  </Text>
-                  <Text style={styles.price}>₹{item.price.toLocaleString('en-IN')}</Text>
-                </View>
-              </TouchableOpacity>
-            ))}
-          </View>
-        )}
+        <SmoothTransitionView transitionKey={savedProducts.length} duration={200} slideOffset={4}>
+          {savedProducts.length === 0 ? (
+            <View style={styles.emptyBox}>
+              <Text style={styles.emptyTitle}>Your saved edit is empty</Text>
+              <Text style={styles.emptySub}>
+                Tap the heart icon on any piece across the atelier to curate your personal edit here.
+              </Text>
+            </View>
+          ) : (
+            <View style={styles.grid}>
+              {savedProducts.map(item => (
+                <TouchableOpacity
+                  key={item.id}
+                  activeOpacity={0.88}
+                  style={[styles.card, { width: cardWidth }]}
+                  onPress={() => navigation.navigate('ProductDetails', { productId: item.id })}>
+                  <View style={[styles.imgWrap, { height: imgHeight }]}>
+                    <Image source={item.image} style={styles.img} resizeMode="cover" fadeDuration={0} />
+                    <TouchableOpacity
+                      style={styles.heartBtn}
+                      onPress={() => toggleWishlist(item.id)}
+                      hitSlop={10}>
+                      <Heart size={14} color={Colors.danger} fill={Colors.danger} />
+                    </TouchableOpacity>
+                  </View>
+                  <View style={styles.cardBody}>
+                    <Text style={styles.title} numberOfLines={2} maxFontSizeMultiplier={1.15}>
+                      {item.title}
+                    </Text>
+                    <Text style={styles.price} maxFontSizeMultiplier={1.15}>
+                      ₹{item.price.toLocaleString('en-IN')}
+                    </Text>
+                  </View>
+                </TouchableOpacity>
+              ))}
+            </View>
+          )}
+        </SmoothTransitionView>
 
         <TouchableOpacity
           style={styles.continueBtn}
           onPress={() => navigateToTab(navigation, 'Explore')}>
-          <Text style={styles.continueText}>CONTINUE DISCOVERING</Text>
+          <Text style={styles.continueText} maxFontSizeMultiplier={1.15}>CONTINUE DISCOVERING</Text>
         </TouchableOpacity>
       </ScrollView>
     </SafeAreaView>
@@ -104,7 +111,6 @@ const styles = StyleSheet.create({
   grid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    justifyContent: 'space-between',
     gap: 12,
   },
   card: {

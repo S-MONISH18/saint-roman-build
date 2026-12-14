@@ -7,7 +7,8 @@ import { AtelierHeader } from '../../components/AtelierHeader';
 import { DeliverySpeed, useApp } from '../../context/AppContext';
 import { Colors, Fonts, Radii } from '../../theme/tokens';
 import { RootStackParamList } from '../../types';
-import { animateLayout } from '../../utils/motion';
+import { SmoothTransitionView } from '../../utils/motion';
+import { useResponsive } from '../../utils/responsive';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'DeliveryMethodSelection'>;
 
@@ -24,7 +25,7 @@ const OPTIONS: {
     id: 'standard',
     title: 'Standard Delivery',
     price: 'FREE',
-    eta: 'Estimated Delivery: 3–5 Days (Friday, 28 Nov)',
+    eta: 'Estimated Delivery: 3–5 Days',
     desc: 'Eco-friendly discreet packaging with tracked postal delivery.',
   },
   {
@@ -48,14 +49,20 @@ const OPTIONS: {
 
 export const DeliveryMethodSelectionScreen: React.FC<Props> = ({ navigation }) => {
   const insets = useSafeAreaInsets();
+  const { contentMaxWidth } = useResponsive();
   const { addresses, selectedAddressId, deliverySpeed, setDeliverySpeed, cartTotals, appliedPromoCode } = useApp();
   const addr = addresses.find(a => a.id === selectedAddressId) || addresses[0];
 
   return (
-    <SafeAreaView style={styles.safe} edges={['top']}>
+    <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
       <AtelierHeader variant="back" title="Delivery Method" showSearch={false} showBell={false} showBag={false} />
-      <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
-        <View style={styles.rowBetween}>
+      <ScrollView
+        contentContainerStyle={[
+          styles.scroll,
+          contentMaxWidth ? { maxWidth: contentMaxWidth, width: '100%', alignSelf: 'center' } : null,
+        ]}
+        showsVerticalScrollIndicator={false}>
+        <View style={styles.rowBetweenWrap}>
           <Text style={styles.stepText}>STEP 2 OF 3 • DELIVERY SPEED</Text>
           <View style={styles.fastPill}>
             <Text style={styles.fastText}>FAST DELIVERY</Text>
@@ -65,30 +72,34 @@ export const DeliveryMethodSelectionScreen: React.FC<Props> = ({ navigation }) =
         <Text style={styles.sub}>Choose your preferred delivery speed for your order.</Text>
 
         {/* Delivering To */}
-        <View style={styles.card}>
-          <View style={styles.rowBetween}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-              <MapPin size={14} color={Colors.gold} />
-              <Text style={styles.cardLabel}>DELIVERING TO</Text>
+        {addr ? (
+          <View style={styles.card}>
+            <View style={styles.rowBetween}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flex: 1 }}>
+                <MapPin size={14} color={Colors.gold} />
+                <Text style={styles.cardLabel}>DELIVERING TO</Text>
+              </View>
+              <TouchableOpacity onPress={() => navigation.navigate('SelectDeliveryAddress', { fromCheckout: true })}>
+                <Text style={styles.changeLink}>CHANGE</Text>
+              </TouchableOpacity>
             </View>
-            <TouchableOpacity onPress={() => navigation.navigate('SelectDeliveryAddress', { fromCheckout: true })}>
-              <Text style={styles.changeLink}>CHANGE</Text>
-            </TouchableOpacity>
-          </View>
-          <View style={[styles.rowBetween, { marginTop: 8 }]}>
-            <Text style={styles.name}>{addr.name}</Text>
-            <View style={styles.defaultBadge}>
-              <Text style={styles.defaultText}>{addr.tag} • DEFAULT</Text>
+            <View style={[styles.rowBetweenWrap, { marginTop: 8 }]}>
+              <Text style={[styles.name, { flexShrink: 1 }]}>{addr.name}</Text>
+              <View style={styles.defaultBadge}>
+                <Text style={styles.defaultText}>
+                  {addr.isDefault ? `${addr.tag} • DEFAULT` : addr.tag}
+                </Text>
+              </View>
+            </View>
+            <Text style={styles.addrBody}>
+              {addr.house}, {addr.street}, {addr.city}, {addr.state} — {addr.postalCode}
+            </Text>
+            <View style={[styles.rowBetweenWrap, { marginTop: 8 }]}>
+              <Text style={styles.phone}>{addr.phone}</Text>
+              <Text style={styles.verified}>• VERIFIED NUMBER</Text>
             </View>
           </View>
-          <Text style={styles.addrBody}>
-            {addr.house}, {addr.street}, {addr.city}, {addr.state} — {addr.postalCode}
-          </Text>
-          <View style={[styles.rowBetween, { marginTop: 8 }]}>
-            <Text style={styles.phone}>{addr.phone}</Text>
-            <Text style={styles.verified}>• VERIFIED NUMBER</Text>
-          </View>
-        </View>
+        ) : null}
 
         {/* Options */}
         {OPTIONS.map(opt => {
@@ -98,16 +109,13 @@ export const DeliveryMethodSelectionScreen: React.FC<Props> = ({ navigation }) =
               key={opt.id}
               activeOpacity={0.9}
               style={[styles.optCard, active && styles.optCardActive]}
-              onPress={() => {
-                animateLayout('ease');
-                setDeliverySpeed(opt.id);
-              }}>
+              onPress={() => setDeliverySpeed(opt.id)}>
               <View style={styles.rowBetween}>
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1, paddingRight: 8 }}>
                   <View style={[styles.radio, active && styles.radioActive]}>
                     {active ? <View style={styles.radioDot} /> : null}
                   </View>
-                  <Text style={styles.optTitle}>{opt.title}</Text>
+                  <Text style={[styles.optTitle, { flexShrink: 1 }]}>{opt.title}</Text>
                 </View>
                 <View style={{ alignItems: 'flex-end' }}>
                   <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 6 }}>
@@ -145,7 +153,7 @@ export const DeliveryMethodSelectionScreen: React.FC<Props> = ({ navigation }) =
         </View>
 
         {/* Summary */}
-        <View style={styles.card}>
+        <SmoothTransitionView transitionKey={deliverySpeed} duration={160} slideOffset={2} style={styles.card}>
           <View style={styles.rowBetween}>
             <Text style={styles.cardLabel}>ORDER SUMMARY</Text>
             <Text style={styles.itemsCount}>{cartTotals.itemCount} ITEMS</Text>
@@ -168,24 +176,31 @@ export const DeliveryMethodSelectionScreen: React.FC<Props> = ({ navigation }) =
           </View>
           <View style={styles.divider} />
           <View style={styles.rowBetween}>
-            <View>
+            <View style={{ flex: 1, paddingRight: 8 }}>
               <Text style={styles.totalHeading}>Total Amount</Text>
               <Text style={styles.taxNote}>ALL TAXES INCLUDED</Text>
             </View>
             <Text style={styles.totalAmount}>₹{cartTotals.totalPayable.toLocaleString('en-IN')}</Text>
           </View>
-        </View>
+        </SmoothTransitionView>
       </ScrollView>
 
-      <View style={[styles.stickyFooter, { paddingBottom: Math.max(12, insets.bottom) }]}>
-        <View>
+      <View
+        style={[
+          styles.stickyFooter,
+          { paddingBottom: Math.max(12, insets.bottom) },
+          contentMaxWidth ? { maxWidth: contentMaxWidth, width: '100%', alignSelf: 'center' } : null,
+        ]}>
+        <View style={{ flex: 1, paddingRight: 10 }}>
           <Text style={styles.totalFooterLabel}>TOTAL AMOUNT</Text>
           <Text style={styles.totalFooterVal}>₹{cartTotals.totalPayable.toLocaleString('en-IN')}</Text>
         </View>
         <TouchableOpacity
           style={styles.continueBtn}
           onPress={() => navigation.navigate('PaymentMethod', { fromCheckout: true })}>
-          <Text style={styles.continueText}>CONTINUE TO PAYMENT →</Text>
+          <Text style={styles.continueText} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={1.1}>
+            CONTINUE TO PAYMENT →
+          </Text>
         </TouchableOpacity>
       </View>
     </SafeAreaView>
@@ -196,6 +211,7 @@ const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: Colors.bg },
   scroll: { padding: 16, paddingBottom: 24 },
   rowBetween: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  rowBetweenWrap: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 6 },
   stepText: { fontFamily: Fonts.sans, fontSize: 10, letterSpacing: 1, fontWeight: '700', color: Colors.gold },
   fastPill: { backgroundColor: Colors.surfaceSand, paddingHorizontal: 10, paddingVertical: 4, borderRadius: Radii.pill },
   fastText: { fontFamily: Fonts.sans, fontSize: 9.5, fontWeight: '700', color: Colors.gold },

@@ -7,25 +7,34 @@ import { MobileFormView } from '../../components/MobileFormView';
 import { useApp } from '../../context/AppContext';
 import { Colors, Fonts, Radii } from '../../theme/tokens';
 import { RootStackParamList } from '../../types';
-import { animateLayout } from '../../utils/motion';
+import { SmoothTransitionView } from '../../utils/motion';
 import { navigateToTab } from '../../utils/navigation';
+import { useResponsive } from '../../utils/responsive';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'RecentSearches'>;
 
 export const RecentSearchesScreen: React.FC<Props> = ({ navigation }) => {
-  const { recentSearches, removeRecentSearch, clearRecentSearches } = useApp();
+  const { recentSearches, removeRecentSearch, clearRecentSearches, addRecentSearch } = useApp();
+  const { contentMaxWidth } = useResponsive();
   const [emptyPreview, setEmptyPreview] = useState(false);
   const [query, setQuery] = useState('');
 
   const items = emptyPreview ? [] : recentSearches;
 
+  const handleSubmit = () => {
+    const clean = query.trim();
+    if (!clean) return;
+    addRecentSearch(clean);
+    navigation.navigate('SearchResults', { query: clean });
+  };
+
   return (
-    <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
+    <SafeAreaView style={styles.safe} edges={['top', 'bottom', 'left', 'right']}>
       <View style={styles.header}>
         <TouchableOpacity onPress={() => navigation.goBack()} hitSlop={8}>
           <ChevronLeft size={22} color={Colors.textPrimary} />
         </TouchableOpacity>
-        <Text style={styles.headerTitle}>Recent Searches</Text>
+        <Text style={styles.headerTitle} numberOfLines={1} maxFontSizeMultiplier={1.15}>Recent Searches</Text>
         <TouchableOpacity
           style={styles.accountBadge}
           onPress={() => navigateToTab(navigation, 'Profile')}>
@@ -33,7 +42,11 @@ export const RecentSearchesScreen: React.FC<Props> = ({ navigation }) => {
         </TouchableOpacity>
       </View>
 
-      <MobileFormView contentContainerStyle={styles.scroll}>
+      <MobileFormView
+        contentContainerStyle={[
+          styles.scroll,
+          contentMaxWidth ? { maxWidth: contentMaxWidth, width: '100%', alignSelf: 'center' } : null,
+        ]}>
         <View style={styles.toggleRow}>
           <View style={styles.indexPill}>
             <Text style={styles.indexText}>• ATELIER INDEX</Text>
@@ -41,21 +54,15 @@ export const RecentSearchesScreen: React.FC<Props> = ({ navigation }) => {
           <View style={styles.segWrap}>
             <TouchableOpacity
               style={[styles.segBtn, !emptyPreview && styles.segBtnActive]}
-              onPress={() => {
-                animateLayout('ease');
-                setEmptyPreview(false);
-              }}>
-              <Text style={[styles.segText, !emptyPreview && styles.segTextActive]}>
+              onPress={() => setEmptyPreview(false)}>
+              <Text style={[styles.segText, !emptyPreview && styles.segTextActive]} maxFontSizeMultiplier={1.1}>
                 Active History
               </Text>
             </TouchableOpacity>
             <TouchableOpacity
               style={[styles.segBtn, emptyPreview && styles.segBtnActive]}
-              onPress={() => {
-                animateLayout('ease');
-                setEmptyPreview(true);
-              }}>
-              <Text style={[styles.segText, emptyPreview && styles.segTextActive]}>
+              onPress={() => setEmptyPreview(true)}>
+              <Text style={[styles.segText, emptyPreview && styles.segTextActive]} maxFontSizeMultiplier={1.1}>
                 Empty State
               </Text>
             </TouchableOpacity>
@@ -67,19 +74,22 @@ export const RecentSearchesScreen: React.FC<Props> = ({ navigation }) => {
           <TextInput
             value={query}
             onChangeText={setQuery}
-            onSubmitEditing={() =>
-              query.trim() && navigation.navigate('SearchResults', { query: query.trim() })
-            }
+            onSubmitEditing={handleSubmit}
             placeholder="Search silk slips, lace, robe..."
             placeholderTextColor={Colors.textMuted}
             style={styles.input}
+            returnKeyType="search"
           />
-          <Camera size={17} color={Colors.textSecondary} />
-          <Mic size={17} color={Colors.textSecondary} />
+          <TouchableOpacity onPress={handleSubmit} hitSlop={8}>
+            <Camera size={17} color={Colors.textSecondary} />
+          </TouchableOpacity>
+          <TouchableOpacity onPress={handleSubmit} hitSlop={8}>
+            <Mic size={17} color={Colors.textSecondary} />
+          </TouchableOpacity>
         </View>
 
         <View style={styles.rowBetween}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 10, flex: 1, paddingRight: 8 }}>
             <Text style={styles.secHeading}>Search History</Text>
             <View style={styles.countPill}>
               <Text style={styles.countText}>{items.length} Entries</Text>
@@ -90,37 +100,39 @@ export const RecentSearchesScreen: React.FC<Props> = ({ navigation }) => {
           </TouchableOpacity>
         </View>
 
-        {items.length === 0 ? (
-          <View style={styles.emptyBox}>
-            <Text style={styles.emptyTitle}>No recent atelier searches</Text>
-            <Text style={styles.emptySub}>
-              Search for mulberry silk, French lace, or signature silhouettes to populate your
-              index.
-            </Text>
-          </View>
-        ) : (
-          items.map(entry => (
-            <TouchableOpacity
-              key={entry.query}
-              style={styles.historyRow}
-              onPress={() => navigation.navigate('SearchResults', { query: entry.query })}>
-              {entry.image ? (
-                <Image source={entry.image} style={styles.thumb} resizeMode="cover" />
-              ) : (
-                <View style={styles.thumbFallback}>
-                  <Clock size={17} color={Colors.textSecondary} />
+        <SmoothTransitionView transitionKey={`${emptyPreview}-${items.length}`} duration={180}>
+          {items.length === 0 ? (
+            <View style={styles.emptyBox}>
+              <Text style={styles.emptyTitle}>No recent atelier searches</Text>
+              <Text style={styles.emptySub}>
+                Search for mulberry silk, French lace, or signature silhouettes to populate your
+                index.
+              </Text>
+            </View>
+          ) : (
+            items.map(entry => (
+              <TouchableOpacity
+                key={entry.query}
+                style={styles.historyRow}
+                onPress={() => navigation.navigate('SearchResults', { query: entry.query })}>
+                {entry.image ? (
+                  <Image source={entry.image} style={styles.thumb} resizeMode="cover" fadeDuration={0} />
+                ) : (
+                  <View style={styles.thumbFallback}>
+                    <Clock size={17} color={Colors.textSecondary} />
+                  </View>
+                )}
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.entryQuery}>{entry.query}</Text>
+                  <Text style={styles.entryMeta}>{entry.meta}</Text>
                 </View>
-              )}
-              <View style={{ flex: 1 }}>
-                <Text style={styles.entryQuery}>{entry.query}</Text>
-                <Text style={styles.entryMeta}>{entry.meta}</Text>
-              </View>
-              <TouchableOpacity onPress={() => removeRecentSearch(entry.query)} hitSlop={8}>
-                <X size={16} color={Colors.textMuted} />
+                <TouchableOpacity onPress={() => removeRecentSearch(entry.query)} hitSlop={8}>
+                  <X size={16} color={Colors.textMuted} />
+                </TouchableOpacity>
               </TouchableOpacity>
-            </TouchableOpacity>
-          ))
-        )}
+            ))
+          )}
+        </SmoothTransitionView>
 
         <View style={styles.focusCard}>
           <Text style={styles.eyebrow}>EDITORIAL FOCUS</Text>
@@ -156,16 +168,19 @@ export const RecentSearchesScreen: React.FC<Props> = ({ navigation }) => {
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: Colors.bg },
   header: {
+    height: 54,
+    backgroundColor: Colors.bg,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: 18,
-    paddingVertical: 12,
+    paddingHorizontal: 16,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: Colors.border,
   },
-  headerTitle: { fontFamily: Fonts.serif, fontSize: 19, color: Colors.textPrimary },
+  headerTitle: { fontFamily: Fonts.serif, fontSize: 17, color: Colors.textPrimary, paddingHorizontal: 8 },
   accountBadge: { width: 32, height: 32, borderRadius: 16, backgroundColor: Colors.obsidian, alignItems: 'center', justifyContent: 'center' },
-  scroll: { paddingHorizontal: 16, paddingBottom: 30 },
-  toggleRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 },
+  scroll: { paddingHorizontal: 16, paddingTop: 14, paddingBottom: 30 },
+  toggleRow: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 8, marginBottom: 14 },
   indexPill: { backgroundColor: Colors.surfaceSand, paddingHorizontal: 10, paddingVertical: 6, borderRadius: Radii.pill },
   indexText: { fontFamily: Fonts.sans, fontSize: 9.5, fontWeight: '700', color: Colors.gold },
   segWrap: { flexDirection: 'row', backgroundColor: Colors.surfaceSand, borderRadius: Radii.pill, padding: 3 },

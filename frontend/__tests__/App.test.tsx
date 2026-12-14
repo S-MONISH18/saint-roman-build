@@ -13,6 +13,7 @@ import { PRODUCTS, COUPONS, DEFAULT_ORDERS } from '../src/data/catalog';
 import { SegmentTabs } from '../src/components/SegmentTabs';
 import { FitProfileScreen } from '../src/screens/account/FitProfileScreen';
 import { OfferScreen } from '../src/screens/home/OfferScreen';
+import { ProductDetailsScreen } from '../src/screens/shop/ProductDetailsScreen';
 import { applyProductFilters, countActiveFilters, EMPTY_FILTER } from '../src/utils/filtering';
 
 test('renders root app cleanly', async () => {
@@ -204,5 +205,49 @@ test('SegmentTabs, FitProfileScreen, and OfferScreen update dynamically on optio
   expect(offerTree!.toJSON()).toBeTruthy();
   await ReactTestRenderer.act(() => {
     offerTree?.unmount();
+  });
+});
+
+test('ProductDetailsScreen displays BottomNavBar under the add-to-bag section', async () => {
+  const mockNav: any = {
+    navigate: jest.fn(),
+    push: jest.fn(),
+    goBack: jest.fn(),
+    canGoBack: jest.fn(() => true),
+  };
+  let tree: ReactTestRenderer.ReactTestRenderer | undefined;
+  await ReactTestRenderer.act(() => {
+    tree = ReactTestRenderer.create(
+      <SafeAreaProvider>
+        <AppProvider>
+          <NavigationContainer>
+            <ProductDetailsScreen
+              navigation={mockNav}
+              route={{
+                key: 'ProductDetails',
+                name: 'ProductDetails',
+                params: { productId: PRODUCTS[0].id },
+              }}
+            />
+          </NavigationContainer>
+        </AppProvider>
+      </SafeAreaProvider>,
+    );
+  });
+
+  const texts = tree!.root
+    .findAllByType(Text)
+    .map(t => (Array.isArray(t.props.children) ? t.props.children.join('') : String(t.props.children)));
+
+  const addToBagIdx = texts.indexOf('ADD TO BAG');
+  expect(addToBagIdx).toBeGreaterThan(-1);
+
+  for (const label of ['Home', 'Categories', 'Explore', 'Saved', 'Profile']) {
+    const labelIdx = texts.lastIndexOf(label);
+    expect(labelIdx).toBeGreaterThan(addToBagIdx);
+  }
+
+  await ReactTestRenderer.act(() => {
+    tree?.unmount();
   });
 });

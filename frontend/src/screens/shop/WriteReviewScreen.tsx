@@ -9,14 +9,16 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Camera, ChevronLeft, EyeOff, Lock, Star, X } from 'lucide-react-native';
+import { Camera, EyeOff, Lock, Star, X } from 'lucide-react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { Images } from '../../assets';
+import { AtelierHeader } from '../../components/AtelierHeader';
 import { MobileFormView } from '../../components/MobileFormView';
 import { useApp } from '../../context/AppContext';
 import { Colors, Fonts, Radii } from '../../theme/tokens';
 import { RootStackParamList } from '../../types';
-import { animateLayout } from '../../utils/motion';
+import { SmoothTransitionView } from '../../utils/motion';
+import { useResponsive } from '../../utils/responsive';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'WriteReview'>;
 
@@ -30,6 +32,7 @@ const DIMENSIONS = [
 export const WriteReviewScreen: React.FC<Props> = ({ navigation, route }) => {
   const { productId } = route.params;
   const { products, addReview, user } = useApp();
+  const { contentMaxWidth } = useResponsive();
   const product = products.find(p => p.id === productId) || products[0];
 
   const [rating, setRating] = useState(5);
@@ -44,13 +47,25 @@ export const WriteReviewScreen: React.FC<Props> = ({ navigation, route }) => {
   );
   const [anonymous, setAnonymous] = useState(true);
   const [photos, setPhotos] = useState<boolean[]>([true, true]);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const toggleDim = (d: string) => {
-    animateLayout('ease');
     setSelectedDims(prev => (prev.includes(d) ? prev.filter(x => x !== d) : [...prev, d]));
   };
 
+  const expTrimmedLen = experience.trim().length;
+  const meetsMinChars = expTrimmedLen >= 20;
+
   const handleSubmit = () => {
+    if (!headline.trim()) {
+      setErrorMsg('Please enter a review headline.');
+      return;
+    }
+    if (!meetsMinChars) {
+      setErrorMsg('Please share at least 20 characters about your experience.');
+      return;
+    }
+    setErrorMsg(null);
     const userInitials =
       user.name
         .split(' ')
@@ -65,8 +80,8 @@ export const WriteReviewScreen: React.FC<Props> = ({ navigation, route }) => {
       size: product.popularSize || '34B',
       shade: product.colors[0].name,
       rating,
-      headline,
-      text: experience,
+      headline: headline.trim(),
+      text: experience.trim(),
       verified: true,
       dimensions: selectedDims,
     });
@@ -74,15 +89,22 @@ export const WriteReviewScreen: React.FC<Props> = ({ navigation, route }) => {
   };
 
   return (
-    <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
-      <View style={styles.topBar}>
-        <TouchableOpacity onPress={() => navigation.goBack()} hitSlop={8}>
-          <ChevronLeft size={22} color={Colors.textPrimary} />
-        </TouchableOpacity>
-        <View style={styles.avatarDot} />
-      </View>
+    <SafeAreaView style={styles.safe} edges={['top', 'bottom', 'left', 'right']}>
+      <AtelierHeader
+        variant="back"
+        title="Write a Review"
+        subtitle="SAINT ROMAN"
+        showSearch={false}
+        showBell={false}
+        showBag={false}
+        showAccount
+      />
 
-      <MobileFormView contentContainerStyle={styles.scroll}>
+      <MobileFormView
+        contentContainerStyle={[
+          styles.scroll,
+          contentMaxWidth ? { maxWidth: contentMaxWidth, width: '100%', alignSelf: 'center' } : null,
+        ]}>
         <Text style={styles.eyebrow}>✓ VERIFIED PATRON OPINION</Text>
         <Text style={styles.heading}>Write a Review</Text>
         <Text style={styles.sub}>
@@ -91,7 +113,7 @@ export const WriteReviewScreen: React.FC<Props> = ({ navigation, route }) => {
 
         {/* Product card */}
         <View style={styles.prodCard}>
-          <Image source={product.image} style={styles.prodThumb} resizeMode="cover" />
+          <Image source={product.image} style={styles.prodThumb} resizeMode="cover" fadeDuration={0} />
           <View style={{ flex: 1 }}>
             <View style={styles.rowBetween}>
               <Text style={styles.prodBrand}>{product.brand}</Text>
@@ -126,7 +148,7 @@ export const WriteReviewScreen: React.FC<Props> = ({ navigation, route }) => {
 
         {/* Dimensions */}
         <View style={styles.card}>
-          <View style={[styles.rowBetween, { marginBottom: 10 }]}>
+          <View style={[styles.rowBetweenWrap, { marginBottom: 10 }]}>
             <Text style={styles.cardLabel}>RATE KEY DIMENSIONS (OPTIONAL)</Text>
             <Text style={styles.selectAllHint}>Select all that apply</Text>
           </View>
@@ -152,7 +174,10 @@ export const WriteReviewScreen: React.FC<Props> = ({ navigation, route }) => {
           <Text style={styles.cardLabel}>REVIEW HEADLINE *</Text>
           <TextInput
             value={headline}
-            onChangeText={setHeadline}
+            onChangeText={t => {
+              setHeadline(t);
+              if (errorMsg) setErrorMsg(null);
+            }}
             style={styles.headlineInput}
             multiline
           />
@@ -160,21 +185,28 @@ export const WriteReviewScreen: React.FC<Props> = ({ navigation, route }) => {
           <Text style={[styles.cardLabel, { marginTop: 14 }]}>YOUR ATELIER EXPERIENCE *</Text>
           <TextInput
             value={experience}
-            onChangeText={setExperience}
+            onChangeText={t => {
+              setExperience(t);
+              if (errorMsg) setErrorMsg(null);
+            }}
             style={styles.expInput}
             multiline
           />
-          <View style={styles.rowBetween}>
+          <View style={styles.rowBetweenWrap}>
             <Text style={styles.charCount}>
-              Character count: <Text style={{ fontWeight: '700' }}>{experience.length}</Text> / 1,000
+              Character count: <Text style={{ fontWeight: '700' }}>{expTrimmedLen}</Text> / 1,000
             </Text>
-            <Text style={styles.minMet}>Minimum 20 characters met ✓</Text>
+            <Text style={[styles.minMet, !meetsMinChars && { color: Colors.danger }]}>
+              {meetsMinChars
+                ? 'Minimum 20 characters met ✓'
+                : `${20 - expTrimmedLen} more characters needed`}
+            </Text>
           </View>
         </View>
 
         {/* Add Photos */}
         <View style={styles.card}>
-          <View style={[styles.rowBetween, { marginBottom: 8 }]}>
+          <View style={[styles.rowBetweenWrap, { marginBottom: 8 }]}>
             <Text style={styles.cardLabel}>ADD PHOTOS (OPTIONAL)</Text>
             <Text style={styles.photoLimit}>Up to 3 photos</Text>
           </View>
@@ -193,6 +225,7 @@ export const WriteReviewScreen: React.FC<Props> = ({ navigation, route }) => {
                   source={idx === 1 ? Images.reviewUnboxingBox : product.image}
                   style={styles.photoImg}
                   resizeMode="cover"
+                  fadeDuration={0}
                 />
                 <TouchableOpacity
                   style={styles.removePhoto}
@@ -206,11 +239,11 @@ export const WriteReviewScreen: React.FC<Props> = ({ navigation, route }) => {
 
         {/* Anonymous Toggle */}
         <View style={[styles.card, styles.rowBetween]}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, flex: 1 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, flex: 1, paddingRight: 10 }}>
             <View style={styles.eyeCircle}>
               <EyeOff size={16} color={Colors.textSecondary} />
             </View>
-            <View>
+            <View style={{ flex: 1 }}>
               <Text style={styles.anonTitle}>Publish as Anonymous Patron</Text>
               <Text style={styles.anonSub}>Displays as &ldquo;Patron from Mumbai&rdquo;</Text>
             </View>
@@ -223,8 +256,14 @@ export const WriteReviewScreen: React.FC<Props> = ({ navigation, route }) => {
           />
         </View>
 
+        {errorMsg ? (
+          <SmoothTransitionView transitionKey={errorMsg} animateOnMount duration={180} style={styles.errorBanner}>
+            <Text style={styles.errorText}>{errorMsg}</Text>
+          </SmoothTransitionView>
+        ) : null}
+
         <TouchableOpacity style={styles.submitBtn} onPress={handleSubmit}>
-          <Text style={styles.submitText}>SUBMIT ATELIER REVIEW →</Text>
+          <Text style={styles.submitText} maxFontSizeMultiplier={1.15}>SUBMIT ATELIER REVIEW →</Text>
         </TouchableOpacity>
 
         <View style={styles.footerSeal}>
@@ -240,15 +279,7 @@ export const WriteReviewScreen: React.FC<Props> = ({ navigation, route }) => {
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: Colors.bg },
-  topBar: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingHorizontal: 18,
-    paddingVertical: 12,
-  },
-  avatarDot: { width: 32, height: 32, borderRadius: 16, backgroundColor: Colors.surfaceSand },
-  scroll: { paddingHorizontal: 16, paddingBottom: 34 },
+  scroll: { paddingHorizontal: 16, paddingTop: 14, paddingBottom: 34 },
   eyebrow: { fontFamily: Fonts.sans, fontSize: 10, letterSpacing: 1.1, fontWeight: '700', color: Colors.gold },
   heading: { fontFamily: Fonts.serif, fontSize: 28, color: Colors.textPrimary, marginTop: 4 },
   sub: { fontFamily: Fonts.sans, fontSize: 12.5, color: Colors.textSecondary, lineHeight: 18, marginTop: 4, marginBottom: 16 },
@@ -264,6 +295,7 @@ const styles = StyleSheet.create({
   },
   prodThumb: { width: 66, height: 78, borderRadius: Radii.sm },
   rowBetween: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  rowBetweenWrap: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
   prodBrand: { fontFamily: Fonts.sans, fontSize: 9.5, letterSpacing: 0.8, color: Colors.gold, fontWeight: '700' },
   verifiedBadge: { backgroundColor: Colors.surfaceSand, paddingHorizontal: 8, paddingVertical: 3, borderRadius: Radii.pill },
   verifiedText: { fontFamily: Fonts.sans, fontSize: 9.5, fontWeight: '700', color: Colors.textPrimary },
@@ -313,7 +345,7 @@ const styles = StyleSheet.create({
   minMet: { fontFamily: Fonts.sans, fontSize: 11, fontWeight: '600', color: Colors.gold },
   photoLimit: { fontFamily: Fonts.sans, fontSize: 11, color: Colors.textMuted },
   photoSub: { fontFamily: Fonts.sans, fontSize: 12, color: Colors.textSecondary, marginBottom: 12 },
-  photosRow: { flexDirection: 'row', gap: 10 },
+  photosRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   addPhotoTile: {
     width: 86,
     height: 92,
@@ -354,5 +386,19 @@ const styles = StyleSheet.create({
   },
   submitText: { fontFamily: Fonts.sans, fontSize: 12, fontWeight: '700', letterSpacing: 1.2, color: Colors.white },
   footerSeal: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, marginTop: 14 },
-  footerSealText: { fontFamily: Fonts.sans, fontSize: 10.5, color: Colors.textMuted, textAlign: 'center' },
+  footerSealText: { flexShrink: 1, fontFamily: Fonts.sans, fontSize: 10.5, color: Colors.textMuted, textAlign: 'center' },
+  errorBanner: {
+    backgroundColor: Colors.dangerBg,
+    borderRadius: Radii.md,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    marginBottom: 12,
+  },
+  errorText: {
+    fontFamily: Fonts.sans,
+    fontSize: 12,
+    color: Colors.danger,
+    fontWeight: '600',
+    textAlign: 'center',
+  },
 });

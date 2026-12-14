@@ -14,7 +14,7 @@ export const PasswordUpdatedScreen: React.FC<Props> = ({ navigation }) => {
       description="Your new password is ready. Sign in again to return to your personal atelier."
       careLines={['For your privacy, keep your password unique and never share it.']}
       primaryLabel="RETURN TO SIGN IN"
-      onPrimaryPress={() => navigation.navigate('SignIn')}
+      onPrimaryPress={() => navigation.reset({ index: 0, routes: [{ name: 'SignIn' }] })}
     />
   );
 };

@@ -7,6 +7,8 @@ import { AtelierHeader } from '../../components/AtelierHeader';
 import { SegmentTabs } from '../../components/SegmentTabs';
 import { Colors, Fonts, Radii } from '../../theme/tokens';
 import { DepartmentTab, RootStackParamList } from '../../types';
+import { navigateToDepartment } from '../../utils/navigation';
+import { useResponsive } from '../../utils/responsive';
 
 const HEIRLOOM_EDITS = [
   { num: '01', title: 'Heirloom cashmere', sub: 'Soft layers for little adventures' },
@@ -27,17 +29,35 @@ export const KidsCollectionScreen: React.FC<KidsCollectionProps> = ({
   hideChrome = false,
 }) => {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
+  const { contentMaxWidth, isTablet, isCompact, horizontalPadding } = useResponsive();
+
+  const handleSegment = (tab: DepartmentTab) => {
+    if (onSegmentSelect) {
+      onSegmentSelect(tab);
+      return;
+    }
+    navigateToDepartment(navigation, tab);
+  };
 
   const content = (
-    <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
-        <Text style={styles.eyebrow}>PETIT ATELIER</Text>
-        <Text style={styles.headline}>Little moments.{'\n'}Lasting comfort.</Text>
-        <Text style={styles.sub}>Discover the heirloom edit</Text>
+    <ScrollView
+      contentContainerStyle={[
+        styles.scroll,
+        { paddingHorizontal: Math.max(horizontalPadding, 16) },
+        contentMaxWidth ? { maxWidth: contentMaxWidth, width: '100%', alignSelf: 'center' } : null,
+      ]}
+      showsVerticalScrollIndicator={false}>
+      <Text style={styles.eyebrow}>PETIT ATELIER</Text>
+      <Text style={[styles.headline, isCompact && styles.headlineCompact]} maxFontSizeMultiplier={1.2}>
+        Little moments.{'\n'}Lasting comfort.
+      </Text>
+      <Text style={styles.sub}>Discover the heirloom edit</Text>
 
+      <View style={isTablet ? styles.tabletGrid : undefined}>
         {HEIRLOOM_EDITS.map(item => (
           <TouchableOpacity
             key={item.num}
-            style={styles.card}
+            style={[styles.card, isTablet && styles.cardTablet]}
             activeOpacity={0.85}
             onPress={() =>
               navigation.navigate('CategoryListing', {
@@ -47,23 +67,24 @@ export const KidsCollectionScreen: React.FC<KidsCollectionProps> = ({
             }>
             <Text style={styles.num}>{item.num}</Text>
             <View style={styles.cardBody}>
-              <Text style={styles.cardTitle}>{item.title}</Text>
-              <Text style={styles.cardSub}>{item.sub}</Text>
+              <Text style={styles.cardTitle} maxFontSizeMultiplier={1.2}>{item.title}</Text>
+              <Text style={styles.cardSub} maxFontSizeMultiplier={1.2}>{item.sub}</Text>
             </View>
           </TouchableOpacity>
         ))}
+      </View>
 
-        <TouchableOpacity
-          style={styles.ctaBtn}
-          onPress={() =>
-            navigation.navigate('CategoryListing', {
-              category: 'all',
-              title: 'All Atelier Collections',
-            })
-          }>
-          <Text style={styles.ctaText}>EXPLORE ALL COLLECTIONS</Text>
-        </TouchableOpacity>
-      </ScrollView>
+      <TouchableOpacity
+        style={styles.ctaBtn}
+        onPress={() =>
+          navigation.navigate('CategoryListing', {
+            category: 'all',
+            title: 'All Atelier Collections',
+          })
+        }>
+        <Text style={styles.ctaText} maxFontSizeMultiplier={1.15}>EXPLORE ALL COLLECTIONS</Text>
+      </TouchableOpacity>
+    </ScrollView>
   );
 
   if (hideChrome) {
@@ -71,15 +92,9 @@ export const KidsCollectionScreen: React.FC<KidsCollectionProps> = ({
   }
 
   return (
-    <SafeAreaView style={styles.safe} edges={isTabRoot ? ['top'] : ['top', 'bottom']}>
-      {onSegmentSelect ? (
-        <>
-          <AtelierHeader variant="brand" />
-          <SegmentTabs active="KIDS" onSelect={onSegmentSelect} />
-        </>
-      ) : (
-        <AtelierHeader variant="minimal" subtitle="PETIT ATELIER" />
-      )}
+    <SafeAreaView style={styles.safe} edges={isTabRoot ? ['top', 'left', 'right'] : ['top', 'bottom', 'left', 'right']}>
+      <AtelierHeader variant="brand" />
+      <SegmentTabs active="KIDS" onSelect={handleSegment} />
       {content}
     </SafeAreaView>
   );
@@ -87,7 +102,7 @@ export const KidsCollectionScreen: React.FC<KidsCollectionProps> = ({
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: Colors.bg },
-  scroll: { paddingHorizontal: 20, paddingTop: 24, paddingBottom: 34 },
+  scroll: { paddingTop: 24, paddingBottom: 34 },
   eyebrow: {
     fontFamily: Fonts.sans,
     fontSize: 10,
@@ -103,11 +118,20 @@ const styles = StyleSheet.create({
     color: Colors.textPrimary,
     marginBottom: 14,
   },
+  headlineCompact: {
+    fontSize: 27,
+    lineHeight: 33,
+  },
   sub: {
     fontFamily: Fonts.sans,
     fontSize: 14.5,
     color: Colors.textSecondary,
     marginBottom: 22,
+  },
+  tabletGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 14,
   },
   card: {
     backgroundColor: Colors.white,
@@ -119,6 +143,10 @@ const styles = StyleSheet.create({
     marginBottom: 14,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: Colors.border,
+  },
+  cardTablet: {
+    width: '48.5%',
+    marginBottom: 0,
   },
   cardBody: { flex: 1 },
   num: {
@@ -140,7 +168,7 @@ const styles = StyleSheet.create({
     color: Colors.textSecondary,
   },
   ctaBtn: {
-    marginTop: 14,
+    marginTop: 18,
     backgroundColor: Colors.obsidian,
     height: 52,
     borderRadius: Radii.pill,

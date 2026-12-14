@@ -4,11 +4,14 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { ArrowLeftRight, Camera, RotateCcw } from 'lucide-react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { AtelierHeader } from '../../components/AtelierHeader';
+import { MaisonCareStatusPage } from '../../components/MaisonCareBox';
 import { MobileFormView } from '../../components/MobileFormView';
 import { useApp } from '../../context/AppContext';
 import { Colors, Fonts, Radii } from '../../theme/tokens';
 import { RootStackParamList } from '../../types';
-import { animateLayout } from '../../utils/motion';
+import { SmoothTransitionView } from '../../utils/motion';
+import { navigateToTab } from '../../utils/navigation';
+import { useResponsive } from '../../utils/responsive';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'ReturnExchange'>;
 
@@ -29,17 +32,40 @@ const COLORS = [
 
 export const ReturnExchangeScreen: React.FC<Props> = ({ navigation, route }) => {
   const { orders, requestExchange } = useApp();
+  const { contentMaxWidth } = useResponsive();
   const order = orders.find(o => o.id === route.params.orderId) || orders[0];
-  const first = order.items[0];
 
   const [resolution, setResolution] = useState<'Exchange' | 'Return'>('Exchange');
   const [reason, setReason] = useState(REASONS[0]);
   const [newSize, setNewSize] = useState('34C');
   const [newColor, setNewColor] = useState('Champagne');
   const [notes, setNotes] = useState('');
+  const [photoAttached, setPhotoAttached] = useState(false);
+
+  if (!order) {
+    return (
+      <MaisonCareStatusPage
+        headerSubtitle="RETURN & EXCHANGE"
+        eyebrow="ATELIER CARE"
+        headline="No order found."
+        description="Return to view your orders and start an exchange or return request."
+        careLines={['14-day complimentary doorstep exchanges are available for eligible items.']}
+        primaryLabel="RETURN TO HOME"
+        onPrimaryPress={() => navigateToTab(navigation, 'Home')}
+      />
+    );
+  }
+
+  const first = order.items[0];
 
   const handleSubmit = () => {
-    requestExchange(order.id, newSize, resolution, reason, notes);
+    const combinedNotes = [
+      resolution === 'Exchange' ? `Preferred Shade: ${newColor}` : '',
+      notes.trim(),
+    ]
+      .filter(Boolean)
+      .join(' • ');
+    requestExchange(order.id, newSize, resolution, reason, combinedNotes || undefined);
     navigation.replace('ReturnSubmitted', {
       orderId: order.id,
       requestedSize: newSize,
@@ -48,10 +74,14 @@ export const ReturnExchangeScreen: React.FC<Props> = ({ navigation, route }) => 
   };
 
   return (
-    <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
+    <SafeAreaView style={styles.safe} edges={['top', 'bottom', 'left', 'right']}>
       <AtelierHeader variant="back" title="Return & Exchange" showSearch={false} showBell={false} showBag={false} />
-      <MobileFormView contentContainerStyle={styles.scroll}>
-        <View style={styles.rowBetween}>
+      <MobileFormView
+        contentContainerStyle={[
+          styles.scroll,
+          contentMaxWidth ? { maxWidth: contentMaxWidth, width: '100%', alignSelf: 'center' } : null,
+        ]}>
+        <View style={styles.rowBetweenWrap}>
           <Text style={styles.dossier}>DOSSIER {order.id}</Text>
           <View style={styles.windowPill}>
             <Text style={styles.windowText}>• 14-DAY WINDOW ACTIVE</Text>
@@ -59,18 +89,20 @@ export const ReturnExchangeScreen: React.FC<Props> = ({ navigation, route }) => 
         </View>
         <Text style={styles.subDate}>Purchased on {order.date}</Text>
 
-        <View style={styles.itemCard}>
-          <Image source={first.image} style={styles.thumb} resizeMode="cover" />
-          <View style={{ flex: 1 }}>
-            <Text style={styles.brand}>{first.brand}</Text>
-            <Text style={styles.title}>{first.title}</Text>
-            <Text style={styles.meta}>Size: {first.size} • {first.color} • Qty: {first.quantity}</Text>
-            <View style={[styles.rowBetween, { marginTop: 6 }]}>
-              <Text style={styles.origLbl}>ORIGINAL PRICE</Text>
-              <Text style={styles.price}>₹{first.price.toLocaleString('en-IN')}</Text>
+        {first ? (
+          <View style={styles.itemCard}>
+            <Image source={first.image} style={styles.thumb} resizeMode="cover" fadeDuration={0} />
+            <View style={{ flex: 1 }}>
+              <Text style={styles.brand}>{first.brand}</Text>
+              <Text style={styles.title}>{first.title}</Text>
+              <Text style={styles.meta}>Size: {first.size} • {first.color} • Qty: {first.quantity}</Text>
+              <View style={[styles.rowBetween, { marginTop: 6 }]}>
+                <Text style={styles.origLbl}>ORIGINAL PRICE</Text>
+                <Text style={styles.price}>₹{first.price.toLocaleString('en-IN')}</Text>
+              </View>
             </View>
           </View>
-        </View>
+        ) : null}
 
         <Text style={styles.secHeading}>Select Resolution</Text>
         <Text style={styles.secSub}>Choose how our atelier may perfect your fitting</Text>
@@ -85,10 +117,7 @@ export const ReturnExchangeScreen: React.FC<Props> = ({ navigation, route }) => 
               <TouchableOpacity
                 key={opt.key}
                 style={[styles.resCard, active && styles.resCardActive]}
-                onPress={() => {
-                  animateLayout('ease');
-                  setResolution(opt.key);
-                }}>
+                onPress={() => setResolution(opt.key)}>
                 <View style={styles.rowBetween}>
                   <opt.icon size={17} color={Colors.textPrimary} />
                   <View style={[styles.radio, active && styles.radioActive]}>
@@ -120,59 +149,61 @@ export const ReturnExchangeScreen: React.FC<Props> = ({ navigation, route }) => 
           );
         })}
 
-        {resolution === 'Exchange' ? (
-          <View style={styles.exCard}>
-            <View style={styles.rowBetween}>
-              <Text style={styles.secHeading}>Exchange Preferences</Text>
-              <Text style={styles.priority}>PRIORITY RESERVE</Text>
-            </View>
-            <View style={[styles.rowBetween, { marginTop: 10, marginBottom: 8 }]}>
-              <Text style={styles.smallLabel}>SELECT NEW CUP & BAND</Text>
-              <TouchableOpacity onPress={() => navigation.navigate('FittingGuide')}>
-                <Text style={styles.fitLink}>Fit Guide</Text>
-              </TouchableOpacity>
-            </View>
-            <View style={styles.sizeGrid}>
-              {SIZES.map(sz => {
-                const active = newSize === sz;
-                return (
-                  <TouchableOpacity
-                    key={sz}
-                    style={[styles.sizeBtn, active && styles.sizeBtnActive]}
-                    onPress={() => setNewSize(sz)}>
-                    <Text style={[styles.sizeBtnText, active && { color: Colors.white }]}>{sz}</Text>
-                    {active ? <Text style={styles.selectedSub}>SELECTED</Text> : null}
-                  </TouchableOpacity>
-                );
-              })}
-            </View>
+        <SmoothTransitionView transitionKey={resolution} duration={180} slideOffset={4}>
+          {resolution === 'Exchange' ? (
+            <View style={styles.exCard}>
+              <View style={styles.rowBetweenWrap}>
+                <Text style={styles.secHeading}>Exchange Preferences</Text>
+                <Text style={styles.priority}>PRIORITY RESERVE</Text>
+              </View>
+              <View style={[styles.rowBetween, { marginTop: 10, marginBottom: 8 }]}>
+                <Text style={styles.smallLabel}>SELECT NEW CUP & BAND</Text>
+                <TouchableOpacity onPress={() => navigation.navigate('FittingGuide')}>
+                  <Text style={styles.fitLink}>Fit Guide</Text>
+                </TouchableOpacity>
+              </View>
+              <View style={styles.sizeGrid}>
+                {SIZES.map(sz => {
+                  const active = newSize === sz;
+                  return (
+                    <TouchableOpacity
+                      key={sz}
+                      style={[styles.sizeBtn, active && styles.sizeBtnActive]}
+                      onPress={() => setNewSize(sz)}>
+                      <Text style={[styles.sizeBtnText, active && { color: Colors.white }]}>{sz}</Text>
+                      {active ? <Text style={styles.selectedSub}>SELECTED</Text> : null}
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
 
-            <Text style={[styles.smallLabel, { marginTop: 14, marginBottom: 8 }]}>
-              COLORWAY EDITION
-            </Text>
-            <View style={styles.colorRow}>
-              {COLORS.map(c => {
-                const active = newColor === c.name;
-                return (
-                  <TouchableOpacity
-                    key={c.name}
-                    style={{ alignItems: 'center', width: 64 }}
-                    onPress={() => setNewColor(c.name)}>
-                    <View style={[styles.colorCircle, { backgroundColor: c.hex }, active && styles.colorActive]} />
-                    <Text style={styles.colorName}>{c.name}</Text>
-                  </TouchableOpacity>
-                );
-              })}
-            </View>
-
-            <View style={styles.valetBox}>
-              <Text style={styles.valetText}>
-                Our white-glove valet arrives with your reserved replacement piece and collects the
-                original in a single discreet visit.
+              <Text style={[styles.smallLabel, { marginTop: 14, marginBottom: 8 }]}>
+                COLORWAY EDITION
               </Text>
+              <View style={styles.colorRow}>
+                {COLORS.map(c => {
+                  const active = newColor === c.name;
+                  return (
+                    <TouchableOpacity
+                      key={c.name}
+                      style={styles.colorItem}
+                      onPress={() => setNewColor(c.name)}>
+                      <View style={[styles.colorCircle, { backgroundColor: c.hex }, active && styles.colorActive]} />
+                      <Text style={styles.colorName} numberOfLines={1}>{c.name}</Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
+
+              <View style={styles.valetBox}>
+                <Text style={styles.valetText}>
+                  Our white-glove valet arrives with your reserved replacement piece and collects the
+                  original in a single discreet visit.
+                </Text>
+              </View>
             </View>
-          </View>
-        ) : null}
+          ) : null}
+        </SmoothTransitionView>
 
         <View style={[styles.rowBetween, { marginTop: 16 }]}>
           <Text style={styles.secHeading}>Inspection Verification</Text>
@@ -182,10 +213,14 @@ export const ReturnExchangeScreen: React.FC<Props> = ({ navigation, route }) => 
           <View style={styles.tagIntactBox}>
             <Text style={styles.tagIntactText}>Tag Intact</Text>
           </View>
-          <TouchableOpacity style={styles.addPhotoBox}>
+          <TouchableOpacity
+            style={[styles.addPhotoBox, photoAttached && { borderColor: Colors.obsidian }]}
+            onPress={() => setPhotoAttached(p => !p)}>
             <Camera size={18} color={Colors.textSecondary} />
-            <Text style={styles.addPhotoTitle}>Add Photo</Text>
-            <Text style={styles.addPhotoSub}>Max 3 images (JPG, PNG)</Text>
+            <Text style={styles.addPhotoTitle}>{photoAttached ? 'Photo Attached ✓' : 'Add Photo'}</Text>
+            <Text style={styles.addPhotoSub}>
+              {photoAttached ? 'Tap to remove verification image' : 'Max 3 images (JPG, PNG)'}
+            </Text>
           </TouchableOpacity>
         </View>
 
@@ -213,6 +248,7 @@ const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: Colors.bg },
   scroll: { padding: 16, paddingBottom: 34 },
   rowBetween: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  rowBetweenWrap: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 6 },
   dossier: { fontFamily: Fonts.sans, fontSize: 11, fontWeight: '700', color: Colors.textSecondary },
   windowPill: { backgroundColor: Colors.surfaceSand, paddingHorizontal: 10, paddingVertical: 4, borderRadius: Radii.pill },
   windowText: { fontFamily: Fonts.sans, fontSize: 9.5, fontWeight: '700', color: Colors.gold },
@@ -255,7 +291,8 @@ const styles = StyleSheet.create({
   sizeBtnActive: { backgroundColor: Colors.obsidian },
   sizeBtnText: { fontFamily: Fonts.sans, fontSize: 13, fontWeight: '700', color: Colors.textPrimary },
   selectedSub: { fontFamily: Fonts.sans, fontSize: 8.5, color: Colors.goldBright, marginTop: 2 },
-  colorRow: { flexDirection: 'row', gap: 8 },
+  colorRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+  colorItem: { alignItems: 'center', minWidth: 58, flex: 1 },
   colorCircle: { width: 32, height: 32, borderRadius: 16, borderWidth: 1, borderColor: Colors.borderStrong },
   colorActive: { borderWidth: 2, borderColor: Colors.obsidian },
   colorName: { fontFamily: Fonts.sans, fontSize: 10.5, color: Colors.textPrimary, marginTop: 4 },

@@ -7,20 +7,28 @@ import { AtelierHeader } from '../../components/AtelierHeader';
 import { useApp } from '../../context/AppContext';
 import { Colors, Fonts, Radii } from '../../theme/tokens';
 import { RootStackParamList } from '../../types';
+import { useResponsive } from '../../utils/responsive';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'SavedAddresses'>;
 
 export const SavedAddressesScreen: React.FC<Props> = ({ navigation }) => {
   const { addresses, selectedAddressId, selectAddress, setDefaultAddress, deleteAddress } = useApp();
+  const { contentMaxWidth, horizontalPadding } = useResponsive();
 
   return (
-    <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
+    <SafeAreaView style={styles.safe} edges={['top', 'bottom', 'left', 'right']}>
       <AtelierHeader variant="back" title="Saved Addresses" showSearch={false} showBell={false} showBag={false} showConcierge showAccount />
-      <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
+      <ScrollView
+        contentContainerStyle={[
+          styles.scroll,
+          { paddingHorizontal: horizontalPadding },
+        ]}
+        showsVerticalScrollIndicator={false}>
+        <View style={{ width: '100%', maxWidth: contentMaxWidth, alignSelf: 'center' }}>
         <View style={styles.rowBetween}>
-          <View>
+          <View style={{ flex: 1, paddingRight: 8 }}>
             <Text style={styles.heading}>Delivery Portfolio</Text>
-            <Text style={styles.sub}>• {addresses.length} Saved Locations • Private Courier Dispatch</Text>
+            <Text style={styles.sub}>• {addresses.length} Saved {addresses.length === 1 ? 'Location' : 'Locations'} • Private Courier Dispatch</Text>
           </View>
           <View style={styles.truckCircle}>
             <Truck size={18} color={Colors.gold} />
@@ -42,8 +50,8 @@ export const SavedAddressesScreen: React.FC<Props> = ({ navigation }) => {
               activeOpacity={0.9}
               style={[styles.card, active && styles.cardActive]}
               onPress={() => selectAddress(addr.id)}>
-              <View style={styles.rowBetween}>
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+              <View style={[styles.rowBetween, { flexWrap: 'wrap', gap: 8 }]}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                   <View style={[styles.radio, active && styles.radioActive]}>
                     {active ? <View style={styles.radioDot} /> : null}
                   </View>
@@ -101,7 +109,7 @@ export const SavedAddressesScreen: React.FC<Props> = ({ navigation }) => {
         </View>
 
         <TouchableOpacity style={styles.deliverBtn} onPress={() => navigation.goBack()}>
-          <Text style={styles.deliverText}>DELIVER TO THIS ADDRESS →</Text>
+          <Text style={styles.deliverText}>USE SELECTED ADDRESS →</Text>
         </TouchableOpacity>
 
         <View style={styles.vaultFooter}>
@@ -109,6 +117,7 @@ export const SavedAddressesScreen: React.FC<Props> = ({ navigation }) => {
           <Text style={styles.vaultText}>
             256-Bit Sovereign Vault • White-Glove Concierge Dispatch
           </Text>
+        </View>
         </View>
       </ScrollView>
     </SafeAreaView>
@@ -151,7 +160,7 @@ const styles = StyleSheet.create({
   defaultBadge: { backgroundColor: Colors.obsidian, paddingHorizontal: 10, paddingVertical: 4, borderRadius: Radii.pill },
   defaultBadgeText: { fontFamily: Fonts.sans, fontSize: 9.5, fontWeight: '700', color: Colors.white },
   setDefLink: { fontFamily: Fonts.sans, fontSize: 10, fontWeight: '700', color: Colors.textSecondary },
-  name: { fontFamily: Fonts.serif, fontSize: 17, color: Colors.textPrimary },
+  name: { flex: 1, paddingRight: 8, fontFamily: Fonts.serif, fontSize: 17, color: Colors.textPrimary },
   primaryTag: { fontFamily: Fonts.sans, fontSize: 11, color: Colors.textMuted },
   addrBody: { fontFamily: Fonts.sans, fontSize: 12.5, color: Colors.textSecondary, lineHeight: 18, marginTop: 6 },
   phone: { fontFamily: Fonts.sans, fontSize: 12, color: Colors.textPrimary, marginTop: 6 },
@@ -163,5 +172,5 @@ const styles = StyleSheet.create({
   deliverBtn: { backgroundColor: Colors.obsidian, height: 52, borderRadius: Radii.pill, alignItems: 'center', justifyContent: 'center' },
   deliverText: { fontFamily: Fonts.sans, fontSize: 12, fontWeight: '700', letterSpacing: 1, color: Colors.white },
   vaultFooter: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, marginTop: 14 },
-  vaultText: { fontFamily: Fonts.sans, fontSize: 11, color: Colors.textMuted },
+  vaultText: { fontFamily: Fonts.sans, fontSize: 11, color: Colors.textMuted, flexShrink: 1, textAlign: 'center' },
 });

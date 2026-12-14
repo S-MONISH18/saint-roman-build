@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   Image,
   StyleSheet,
@@ -24,15 +24,19 @@ import { AtelierHeader } from '../../components/AtelierHeader';
 import { MaisonCareStatusPage } from '../../components/MaisonCareBox';
 import { MobileFormView } from '../../components/MobileFormView';
 import { useApp } from '../../context/AppContext';
+import { COUPONS } from '../../data/catalog';
 import { Colors, Fonts, Radii } from '../../theme/tokens';
 import { RootStackParamList } from '../../types';
-import { animateLayout } from '../../utils/motion';
+import { SmoothTransitionView } from '../../utils/motion';
 import { navigateToTab } from '../../utils/navigation';
+import { useResponsive } from '../../utils/responsive';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Cart'>;
 
 export const CartScreen: React.FC<Props> = ({ navigation }) => {
   const insets = useSafeAreaInsets();
+  const { contentMaxWidth, getScaledHeight } = useResponsive();
+  const [promoFeedback, setPromoFeedback] = useState<string | null>(null);
   const {
     cartItems,
     updateCartQty,
@@ -70,17 +74,23 @@ export const CartScreen: React.FC<Props> = ({ navigation }) => {
   }
 
   const addr = addresses.find(a => a.id === selectedAddressId) || addresses[0];
+  const activeCoupon = COUPONS.find(c => c.code === appliedPromoCode);
   const pairings = products.filter(p =>
     ['savannah-matching-thong', 'aura-silk-kimono'].includes(p.id),
   );
+  const pairingImgHeight = getScaledHeight(150, 0.25);
 
   return (
-    <SafeAreaView style={styles.safe} edges={['top']}>
-      <AtelierHeader variant="back" showSearch={false} showBell showBag />
-      <MobileFormView contentContainerStyle={styles.scroll}>
+    <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
+      <AtelierHeader variant="back" subtitle="SAINT ROMAN" showSearch={false} showBell showBag />
+      <MobileFormView
+        contentContainerStyle={[
+          styles.scroll,
+          contentMaxWidth ? { maxWidth: contentMaxWidth, width: '100%', alignSelf: 'center' } : null,
+        ]}>
         <View style={styles.titleRow}>
           <Text style={styles.bagTitle}>MY BAG</Text>
-          <Text style={styles.bagCount}>
+          <Text style={styles.bagCount} numberOfLines={1}>
             {cartTotals.itemCount} ITEMS • ₹{cartTotals.bagSubtotal.toLocaleString('en-IN')}
           </Text>
         </View>
@@ -108,10 +118,7 @@ export const CartScreen: React.FC<Props> = ({ navigation }) => {
                   <View style={styles.rowBetween}>
                     <Text style={styles.itemBrand}>{item.product.brand}</Text>
                     <TouchableOpacity
-                      onPress={() => {
-                        animateLayout('ease');
-                        removeFromCart(item.id);
-                      }}
+                      onPress={() => removeFromCart(item.id)}
                       hitSlop={8}>
                       <X size={16} color={Colors.textMuted} />
                     </TouchableOpacity>
@@ -164,20 +171,14 @@ export const CartScreen: React.FC<Props> = ({ navigation }) => {
                   </TouchableOpacity>
                   <View style={styles.stepper}>
                     <TouchableOpacity
-                      onPress={() => {
-                        animateLayout('ease');
-                        updateCartQty(item.id, -1);
-                      }}
+                      onPress={() => updateCartQty(item.id, -1)}
                       hitSlop={6}
                       style={styles.stepBtn}>
                       <Minus size={13} color={Colors.textPrimary} />
                     </TouchableOpacity>
                     <Text style={styles.qtyVal}>{item.quantity}</Text>
                     <TouchableOpacity
-                      onPress={() => {
-                        animateLayout('ease');
-                        updateCartQty(item.id, 1);
-                      }}
+                      onPress={() => updateCartQty(item.id, 1)}
                       hitSlop={6}
                       style={styles.stepBtn}>
                       <Plus size={13} color={Colors.textPrimary} />
@@ -194,34 +195,36 @@ export const CartScreen: React.FC<Props> = ({ navigation }) => {
         </TouchableOpacity>
 
         {/* Delivery Card */}
-        <View style={styles.card}>
-          <View style={styles.rowBetween}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-              <Truck size={15} color={Colors.textSecondary} />
-              <Text style={styles.cardLabel}>MAISON VALET DELIVERY</Text>
+        {addr ? (
+          <View style={styles.card}>
+            <View style={styles.rowBetween}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flex: 1 }}>
+                <Truck size={15} color={Colors.textSecondary} />
+                <Text style={styles.cardLabel}>MAISON VALET DELIVERY</Text>
+              </View>
+              <TouchableOpacity onPress={() => navigation.navigate('SelectDeliveryAddress', { fromCheckout: true })}>
+                <Text style={styles.changeLink}>CHANGE</Text>
+              </TouchableOpacity>
             </View>
-            <TouchableOpacity onPress={() => navigation.navigate('SelectDeliveryAddress', { fromCheckout: true })}>
-              <Text style={styles.changeLink}>CHANGE</Text>
-            </TouchableOpacity>
-          </View>
-          <Text style={styles.addrName}>
-            {addr.name} • {addr.city}, {addr.postalCode}
-          </Text>
-          <Text style={styles.addrSub}>
-            Expected arrival by {addr.estimatedDelivery} via White-Glove Courier
-          </Text>
-          <View style={styles.valetBadges}>
-            <View style={styles.valetPill}>
-              <Text style={styles.valetPillText}>COMPLIMENTARY VALET SHIPPING</Text>
+            <Text style={styles.addrName}>
+              {addr.name} • {addr.city}, {addr.postalCode}
+            </Text>
+            <Text style={styles.addrSub}>
+              Expected arrival by {addr.estimatedDelivery} via White-Glove Courier
+            </Text>
+            <View style={styles.valetBadges}>
+              <View style={styles.valetPill}>
+                <Text style={styles.valetPillText}>COMPLIMENTARY VALET SHIPPING</Text>
+              </View>
+              <Text style={styles.insuredText}>🛡 Insured Transit</Text>
             </View>
-            <Text style={styles.insuredText}>🛡 Insured Transit</Text>
           </View>
-        </View>
+        ) : null}
 
         {/* Promo Card */}
         <View style={styles.card}>
           <View style={styles.rowBetween}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flex: 1 }}>
               <Tag size={14} color={Colors.textSecondary} />
               <Text style={styles.cardLabel}>PRIVILEGE / PROMO CODE</Text>
             </View>
@@ -232,13 +235,19 @@ export const CartScreen: React.FC<Props> = ({ navigation }) => {
 
           {appliedPromoCode ? (
             <View style={styles.appliedBox}>
-              <View style={{ flex: 1 }}>
+              <View style={{ flex: 1, paddingRight: 8 }}>
                 <Text style={styles.appliedCode}>
                   {appliedPromoCode} Applied (-₹{cartTotals.promoDiscount.toLocaleString('en-IN')})
                 </Text>
-                <Text style={styles.appliedDesc}>15% Maison Client Courtesy</Text>
+                <Text style={styles.appliedDesc}>
+                  {activeCoupon?.description || 'Maison Client Courtesy'}
+                </Text>
               </View>
-              <TouchableOpacity onPress={() => applyPromoCode(null)}>
+              <TouchableOpacity
+                onPress={() => {
+                  applyPromoCode(null);
+                  setPromoFeedback(null);
+                }}>
                 <Text style={styles.removePromo}>REMOVE</Text>
               </TouchableOpacity>
             </View>
@@ -246,12 +255,16 @@ export const CartScreen: React.FC<Props> = ({ navigation }) => {
 
           <TouchableOpacity
             style={styles.suggestPromo}
-            onPress={() => applyPromoCode('LUXE10')}>
+            onPress={() => {
+              const res = applyPromoCode('LUXE10');
+              setPromoFeedback(res.ok ? null : res.message);
+            }}>
             <Text style={styles.suggestText}>
               ⓘ Use code <Text style={{ fontWeight: '700' }}>LUXE10</Text> for ₹500 off collections
               above ₹5,000
             </Text>
           </TouchableOpacity>
+          {promoFeedback ? <Text style={styles.promoError}>{promoFeedback}</Text> : null}
         </View>
 
         {/* Gift Packaging */}
@@ -270,10 +283,7 @@ export const CartScreen: React.FC<Props> = ({ navigation }) => {
           </View>
           <TouchableOpacity
             style={styles.giftCheckRow}
-            onPress={() => {
-              animateLayout('ease');
-              setGiftWrap(!giftWrap);
-            }}>
+            onPress={() => setGiftWrap(!giftWrap)}>
             <View style={[styles.checkbox, giftWrap && styles.checkboxChecked]}>
               {giftWrap ? <Check size={12} color={Colors.white} strokeWidth={2.5} /> : null}
             </View>
@@ -282,7 +292,7 @@ export const CartScreen: React.FC<Props> = ({ navigation }) => {
             </Text>
           </TouchableOpacity>
           {giftWrap ? (
-            <View style={styles.msgBox}>
+            <SmoothTransitionView transitionKey="giftMsg" animateOnMount duration={160} style={styles.msgBox}>
               <TextInput
                 value={giftMessage}
                 onChangeText={t => setGiftMessage(t.slice(0, 150))}
@@ -290,7 +300,7 @@ export const CartScreen: React.FC<Props> = ({ navigation }) => {
                 style={styles.msgInput}
               />
               <Text style={styles.msgCount}>{giftMessage.length}/150</Text>
-            </View>
+            </SmoothTransitionView>
           ) : null}
         </View>
 
@@ -313,7 +323,9 @@ export const CartScreen: React.FC<Props> = ({ navigation }) => {
           ) : null}
           <View style={styles.sumRow}>
             <Text style={styles.sumLabel}>Doorstep Valet Delivery</Text>
-            <Text style={styles.sumGold}>FREE</Text>
+            <Text style={styles.sumGold}>
+              {cartTotals.deliveryFee === 0 ? 'FREE' : `₹${cartTotals.deliveryFee}`}
+            </Text>
           </View>
           <View style={styles.sumRow}>
             <Text style={styles.sumLabel}>Bespoke Gift Presentation</Text>
@@ -321,12 +333,12 @@ export const CartScreen: React.FC<Props> = ({ navigation }) => {
           </View>
           <View style={styles.divider} />
           <View style={styles.sumRow}>
-            <View>
+            <View style={{ flex: 1, paddingRight: 8 }}>
               <Text style={styles.estTotalLabel}>Estimated Total</Text>
               <Text style={styles.inclTax}>INCLUSIVE OF ALL LUXURY DUTIES & GST</Text>
             </View>
             <Text style={styles.estTotalVal}>
-              ₹{(cartTotals.bagSubtotal - cartTotals.promoDiscount).toLocaleString('en-IN')}
+              ₹{cartTotals.totalPayable.toLocaleString('en-IN')}
             </Text>
           </View>
           <View style={styles.savingsBanner}>
@@ -344,7 +356,7 @@ export const CartScreen: React.FC<Props> = ({ navigation }) => {
         <View style={styles.pairingRow}>
           {pairings.map(p => (
             <View key={p.id} style={styles.pairingCard}>
-              <Image source={p.image} style={styles.pairingImg} resizeMode="cover" />
+              <Image source={p.image} style={[styles.pairingImg, { height: pairingImgHeight }]} resizeMode="cover" fadeDuration={0} />
               <View style={styles.pairingBody}>
                 <Text style={styles.pairingBrand}>{p.brand}</Text>
                 <Text style={styles.pairingName} numberOfLines={1}>
@@ -361,17 +373,22 @@ export const CartScreen: React.FC<Props> = ({ navigation }) => {
       </MobileFormView>
 
       {/* Sticky Checkout Bar */}
-      <View style={[styles.stickyFooter, { paddingBottom: Math.max(12, insets.bottom) }]}>
-        <View>
+      <View
+        style={[
+          styles.stickyFooter,
+          { paddingBottom: Math.max(12, insets.bottom) },
+          contentMaxWidth ? { maxWidth: contentMaxWidth, width: '100%', alignSelf: 'center' } : null,
+        ]}>
+        <View style={{ flex: 1, paddingRight: 10 }}>
           <Text style={styles.totalLabel}>TOTAL PAYABLE</Text>
           <Text style={styles.totalVal}>
-            ₹{(cartTotals.bagSubtotal - cartTotals.promoDiscount).toLocaleString('en-IN')}
+            ₹{cartTotals.totalPayable.toLocaleString('en-IN')}
           </Text>
         </View>
         <TouchableOpacity
           style={styles.checkoutBtn}
           onPress={() => navigation.navigate('Checkout')}>
-          <Text style={styles.checkoutText}>CHECKOUT →</Text>
+          <Text style={styles.checkoutText} maxFontSizeMultiplier={1.1}>CHECKOUT →</Text>
         </TouchableOpacity>
       </View>
     </SafeAreaView>
@@ -381,7 +398,7 @@ export const CartScreen: React.FC<Props> = ({ navigation }) => {
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: Colors.bg },
   scroll: { paddingHorizontal: 16, paddingBottom: 24 },
-  titleRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', marginTop: 10, marginBottom: 12 },
+  titleRow: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'baseline', gap: 8, marginTop: 10, marginBottom: 12 },
   bagTitle: { fontFamily: Fonts.serif, fontSize: 24, color: Colors.textPrimary },
   bagCount: { fontFamily: Fonts.sans, fontSize: 11, fontWeight: '700', color: Colors.textSecondary },
   complimentaryBanner: {
@@ -408,27 +425,29 @@ const styles = StyleSheet.create({
   itemBrand: { fontFamily: Fonts.sans, fontSize: 9.5, letterSpacing: 0.8, color: Colors.gold, fontWeight: '700' },
   itemTitle: { fontFamily: Fonts.serif, fontSize: 16, color: Colors.textPrimary, marginTop: 2 },
   itemSub: { fontFamily: Fonts.sans, fontSize: 11, color: Colors.textMuted, marginTop: 2 },
-  variantRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 8 },
+  variantRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6, marginTop: 8 },
   swatch: { width: 11, height: 11, borderRadius: 5.5, borderWidth: 0.5, borderColor: Colors.borderStrong },
   variantText: { fontFamily: Fonts.sans, fontSize: 11.5, color: Colors.textSecondary },
   dot: { color: Colors.textMuted },
   sizePill: { backgroundColor: Colors.surfacePill, paddingHorizontal: 8, paddingVertical: 2, borderRadius: 5 },
   sizePillText: { fontFamily: Fonts.sans, fontSize: 10.5, fontWeight: '700', color: Colors.textPrimary },
-  priceRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 8 },
+  priceRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8, marginTop: 8 },
   itemPrice: { fontFamily: Fonts.sans, fontSize: 15.5, fontWeight: '700', color: Colors.textPrimary },
   itemOrig: { fontFamily: Fonts.sans, fontSize: 12, color: Colors.textMuted, textDecorationLine: 'line-through' },
   offBadge: { backgroundColor: Colors.dangerBg, paddingHorizontal: 7, paddingVertical: 2, borderRadius: Radii.pill },
   offBadgeText: { fontFamily: Fonts.sans, fontSize: 9, fontWeight: '700', color: Colors.danger },
   itemBottom: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     justifyContent: 'space-between',
     alignItems: 'center',
+    gap: 8,
     marginTop: 12,
     paddingTop: 10,
     borderTopWidth: StyleSheet.hairlineWidth,
     borderTopColor: Colors.border,
   },
-  stockText: { fontFamily: Fonts.sans, fontSize: 9.5, fontWeight: '700', color: Colors.gold },
+  stockText: { fontFamily: Fonts.sans, fontSize: 9.5, fontWeight: '700', color: Colors.gold, flexShrink: 1 },
   heartCircle: {
     width: 30,
     height: 30,
@@ -462,7 +481,7 @@ const styles = StyleSheet.create({
   changeLink: { fontFamily: Fonts.sans, fontSize: 10.5, fontWeight: '700', color: Colors.gold, textDecorationLine: 'underline' },
   addrName: { fontFamily: Fonts.sans, fontSize: 13.5, fontWeight: '700', color: Colors.textPrimary, marginTop: 8 },
   addrSub: { fontFamily: Fonts.sans, fontSize: 11.5, color: Colors.textSecondary, marginTop: 3, lineHeight: 16 },
-  valetBadges: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 10 },
+  valetBadges: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8, marginTop: 10 },
   valetPill: { backgroundColor: Colors.surfaceSand, paddingHorizontal: 10, paddingVertical: 4, borderRadius: Radii.pill },
   valetPillText: { fontFamily: Fonts.sans, fontSize: 9, fontWeight: '700', color: Colors.textPrimary },
   insuredText: { fontFamily: Fonts.sans, fontSize: 11, color: Colors.gold, fontWeight: '600' },
@@ -480,6 +499,7 @@ const styles = StyleSheet.create({
   removePromo: { fontFamily: Fonts.sans, fontSize: 10.5, fontWeight: '700', color: Colors.danger },
   suggestPromo: { marginTop: 10 },
   suggestText: { fontFamily: Fonts.sans, fontSize: 11.5, color: Colors.textSecondary, lineHeight: 16 },
+  promoError: { fontFamily: Fonts.sans, fontSize: 11.5, color: Colors.danger, marginTop: 6, fontWeight: '600' },
   compBadge: { backgroundColor: Colors.surfaceSand, paddingHorizontal: 9, paddingVertical: 3, borderRadius: Radii.pill },
   compBadgeText: { fontFamily: Fonts.sans, fontSize: 9, fontWeight: '700', color: Colors.gold },
   giftDescRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 10 },

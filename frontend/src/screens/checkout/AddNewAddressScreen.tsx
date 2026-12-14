@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Image,
   StyleSheet,
@@ -17,40 +17,77 @@ import { MobileFormView } from '../../components/MobileFormView';
 import { useApp } from '../../context/AppContext';
 import { Colors, Fonts, Radii } from '../../theme/tokens';
 import { Address, RootStackParamList } from '../../types';
-import { animateLayout } from '../../utils/motion';
+import { SmoothTransitionView } from '../../utils/motion';
+import { useResponsive } from '../../utils/responsive';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'AddNewAddress'>;
 
 export const AddNewAddressScreen: React.FC<Props> = ({ navigation, route }) => {
   const { addresses, addAddress, updateAddress } = useApp();
+  const { contentMaxWidth, getScaledHeight } = useResponsive();
   const editing = route.params?.editAddressId
     ? addresses.find(a => a.id === route.params?.editAddressId)
     : undefined;
 
-  const [name, setName] = useState(editing?.name || 'Aadhavan Ramanathan');
-  const [phone, setPhone] = useState(editing?.phone.replace('+91 ', '') || '98102 44910');
-  const [house, setHouse] = useState(editing?.house || 'Apartment 402, Tower 3, The Camellias');
-  const [street, setStreet] = useState(editing?.street || 'Golf Course Road, DLF Phase 5');
-  const [landmark, setLandmark] = useState(editing?.landmark || 'Near Horizon Centre / Opposite Club');
-  const [postalCode, setPostalCode] = useState(editing?.postalCode || '122002');
-  const [city, setCity] = useState(editing?.city || 'Gurugram');
-  const [stateName, setStateName] = useState(editing?.state || 'Haryana');
+  const stripPrefix = (p?: string) => (p ? p.replace(/^\+91\s*/, '') : '');
+
+  const [name, setName] = useState(editing?.name || '');
+  const [phone, setPhone] = useState(stripPrefix(editing?.phone));
+  const [house, setHouse] = useState(editing?.house || '');
+  const [street, setStreet] = useState(editing?.street || '');
+  const [landmark, setLandmark] = useState(editing?.landmark || '');
+  const [postalCode, setPostalCode] = useState(editing?.postalCode || '');
+  const [city, setCity] = useState(editing?.city || '');
+  const [stateName, setStateName] = useState(editing?.state || '');
   const [tag, setTag] = useState<Address['tag']>(editing?.tag || 'HOME');
   const [isDefault, setIsDefault] = useState(editing?.isDefault ?? true);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  useEffect(() => {
+    setName(editing?.name || '');
+    setPhone(stripPrefix(editing?.phone));
+    setHouse(editing?.house || '');
+    setStreet(editing?.street || '');
+    setLandmark(editing?.landmark || '');
+    setPostalCode(editing?.postalCode || '');
+    setCity(editing?.city || '');
+    setStateName(editing?.state || '');
+    setTag(editing?.tag || 'HOME');
+    setIsDefault(editing?.isDefault ?? true);
+    setErrorMsg(null);
+  }, [editing]);
+
+  const mapHeight = getScaledHeight(112, 0.22);
 
   const handleSave = () => {
+    if (
+      !name.trim() ||
+      !phone.trim() ||
+      !house.trim() ||
+      !street.trim() ||
+      !postalCode.trim() ||
+      !city.trim() ||
+      !stateName.trim()
+    ) {
+      setErrorMsg('Please complete all required address and contact fields.');
+      return;
+    }
+    setErrorMsg(null);
+    const cleanPhone = phone.trim().startsWith('+91') ? phone.trim() : `+91 ${phone.trim()}`;
     const payload = {
-      name,
-      phone: `+91 ${phone}`,
-      house,
-      street,
-      landmark,
-      postalCode,
-      city,
-      state: stateName,
+      name: name.trim(),
+      phone: cleanPhone,
+      house: house.trim(),
+      street: street.trim(),
+      landmark: landmark.trim(),
+      postalCode: postalCode.trim(),
+      city: city.trim(),
+      state: stateName.trim(),
       tag,
       isDefault,
-      note: 'White-glove lobby handoff preferred. No chime or doorbell ring past 20:00.',
+      note:
+        editing?.note ||
+        'White-glove lobby handoff preferred. No chime or doorbell ring past 20:00.',
     };
     if (editing) {
       updateAddress(editing.id, payload);
@@ -61,11 +98,21 @@ export const AddNewAddressScreen: React.FC<Props> = ({ navigation, route }) => {
   };
 
   return (
-    <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
-      <AtelierHeader variant="back" title="Shipping Address" showSearch={false} showBell={false} showBag={false} />
-      <MobileFormView contentContainerStyle={styles.scroll}>
+    <SafeAreaView style={styles.safe} edges={['top', 'bottom', 'left', 'right']}>
+      <AtelierHeader
+        variant="back"
+        title={editing ? 'Edit Address' : 'Shipping Address'}
+        showSearch={false}
+        showBell={false}
+        showBag={false}
+      />
+      <MobileFormView
+        contentContainerStyle={[
+          styles.scroll,
+          contentMaxWidth ? { maxWidth: contentMaxWidth, width: '100%', alignSelf: 'center' } : null,
+        ]}>
         <Text style={styles.eyebrow}>• SHIPPING DESTINATION • ATELIER HANDOFF</Text>
-        <Text style={styles.heading}>Add New Address</Text>
+        <Text style={styles.heading}>{editing ? 'Edit Delivery Address' : 'Add New Address'}</Text>
         <Text style={styles.sub}>
           Please provide precise delivery coordinates for our complimentary white-glove valet
           concierge.
@@ -80,12 +127,16 @@ export const AddNewAddressScreen: React.FC<Props> = ({ navigation, route }) => {
             </View>
           </View>
           <View style={styles.mapWrap}>
-            <Image source={Images.mapCamellias} style={styles.mapImg} resizeMode="cover" />
+            <Image source={Images.mapCamellias} style={[styles.mapImg, { height: mapHeight }]} resizeMode="cover" fadeDuration={0} />
             <View style={styles.mapAddressBar}>
               <MapPin size={14} color={Colors.gold} />
               <View style={{ flex: 1 }}>
-                <Text style={styles.mapAddrTitle}>The Camellias, Golf Course Rd</Text>
-                <Text style={styles.mapAddrSub}>{street}, {city} • {postalCode}</Text>
+                <Text style={styles.mapAddrTitle} numberOfLines={1}>
+                  {house.trim() || 'The Camellias, Golf Course Rd'}
+                </Text>
+                <Text style={styles.mapAddrSub} numberOfLines={1}>
+                  {street.trim() || 'Golf Course Road'}, {city.trim() || 'Gurugram'} • {postalCode.trim() || '122002'}
+                </Text>
               </View>
               <Text style={styles.adjustPin}>ADJUST PIN</Text>
             </View>
@@ -93,7 +144,9 @@ export const AddNewAddressScreen: React.FC<Props> = ({ navigation, route }) => {
           <TouchableOpacity
             style={styles.gpsBtn}
             onPress={() => {
+              setStreet(s => s || 'Golf Course Road, DLF Phase 5');
               setCity('Gurugram');
+              setStateName(st => st || 'Haryana');
               setPostalCode('122002');
             }}>
             <LocateFixed size={15} color={Colors.textPrimary} />
@@ -108,11 +161,30 @@ export const AddNewAddressScreen: React.FC<Props> = ({ navigation, route }) => {
             <Text style={styles.stepNum}>Step 1 of 2</Text>
           </View>
           <Text style={styles.fieldLabel}>Full Name *</Text>
-          <TextInput value={name} onChangeText={setName} style={styles.inputBox} />
+          <TextInput
+            value={name}
+            onChangeText={t => {
+              setName(t);
+              if (errorMsg) setErrorMsg(null);
+            }}
+            placeholder="e.g. Aadhavan Ramanathan"
+            placeholderTextColor={Colors.textMuted}
+            style={styles.inputBox}
+          />
           <Text style={styles.fieldLabel}>Mobile Number *</Text>
           <View style={styles.phoneRow}>
             <Text style={styles.countryCode}>🇮🇳 +91</Text>
-            <TextInput value={phone} onChangeText={setPhone} style={styles.phoneInput} keyboardType="phone-pad" />
+            <TextInput
+              value={phone}
+              onChangeText={t => {
+                setPhone(t);
+                if (errorMsg) setErrorMsg(null);
+              }}
+              placeholder="98102 44910"
+              placeholderTextColor={Colors.textMuted}
+              style={styles.phoneInput}
+              keyboardType="phone-pad"
+            />
           </View>
         </View>
 
@@ -123,26 +195,63 @@ export const AddNewAddressScreen: React.FC<Props> = ({ navigation, route }) => {
             <Text style={styles.stepNum}>Step 2 of 2</Text>
           </View>
           <Text style={styles.fieldLabel}>House / Flat / Apartment / Suite *</Text>
-          <TextInput value={house} onChangeText={setHouse} style={styles.inputBox} />
+          <TextInput
+            value={house}
+            onChangeText={setHouse}
+            placeholder="Apartment 402, Tower 3"
+            placeholderTextColor={Colors.textMuted}
+            style={styles.inputBox}
+          />
           <Text style={styles.fieldLabel}>Street / Colony / Boulevard *</Text>
-          <TextInput value={street} onChangeText={setStreet} style={styles.inputBox} />
+          <TextInput
+            value={street}
+            onChangeText={setStreet}
+            placeholder="Golf Course Road, DLF Phase 5"
+            placeholderTextColor={Colors.textMuted}
+            style={styles.inputBox}
+          />
           <Text style={styles.fieldLabel}>Landmark (OPTIONAL)</Text>
-          <TextInput value={landmark} onChangeText={setLandmark} style={styles.inputBox} />
+          <TextInput
+            value={landmark}
+            onChangeText={setLandmark}
+            placeholder="Near Horizon Centre"
+            placeholderTextColor={Colors.textMuted}
+            style={styles.inputBox}
+          />
 
           <View style={{ flexDirection: 'row', gap: 10 }}>
             <View style={{ flex: 1 }}>
               <Text style={styles.fieldLabel}>Postal Code *</Text>
-              <TextInput value={postalCode} onChangeText={setPostalCode} style={styles.inputBox} keyboardType="number-pad" />
+              <TextInput
+                value={postalCode}
+                onChangeText={setPostalCode}
+                placeholder="122002"
+                placeholderTextColor={Colors.textMuted}
+                style={styles.inputBox}
+                keyboardType="number-pad"
+              />
             </View>
             <View style={{ flex: 1 }}>
               <Text style={styles.fieldLabel}>City *</Text>
-              <TextInput value={city} onChangeText={setCity} style={styles.inputBox} />
+              <TextInput
+                value={city}
+                onChangeText={setCity}
+                placeholder="Gurugram"
+                placeholderTextColor={Colors.textMuted}
+                style={styles.inputBox}
+              />
             </View>
           </View>
-          <Text style={styles.verifiedCity}>✓ {city} Verified</Text>
+          {city.trim() ? <Text style={styles.verifiedCity}>✓ {city.trim()} Verified</Text> : null}
 
           <Text style={styles.fieldLabel}>State / Region *</Text>
-          <TextInput value={stateName} onChangeText={setStateName} style={styles.inputBox} />
+          <TextInput
+            value={stateName}
+            onChangeText={setStateName}
+            placeholder="Haryana"
+            placeholderTextColor={Colors.textMuted}
+            style={styles.inputBox}
+          />
         </View>
 
         {/* Delivery Tag */}
@@ -155,11 +264,14 @@ export const AddNewAddressScreen: React.FC<Props> = ({ navigation, route }) => {
                 <TouchableOpacity
                   key={t}
                   style={[styles.tagBtn, active && styles.tagBtnActive]}
-                  onPress={() => {
-                    animateLayout('ease');
-                    setTag(t);
-                  }}>
-                  <Text style={[styles.tagBtnText, active && { color: Colors.white }]}>{t}</Text>
+                  onPress={() => setTag(t)}>
+                  <Text
+                    style={[styles.tagBtnText, active && { color: Colors.white }]}
+                    numberOfLines={1}
+                    adjustsFontSizeToFit
+                    maxFontSizeMultiplier={1.1}>
+                    {t}
+                  </Text>
                 </TouchableOpacity>
               );
             })}
@@ -191,11 +303,17 @@ export const AddNewAddressScreen: React.FC<Props> = ({ navigation, route }) => {
           />
         </View>
 
+        {errorMsg ? (
+          <SmoothTransitionView transitionKey={errorMsg} animateOnMount duration={180} style={styles.errorBanner}>
+            <Text style={styles.errorText}>{errorMsg}</Text>
+          </SmoothTransitionView>
+        ) : null}
+
         <TouchableOpacity style={styles.saveBtn} onPress={handleSave}>
-          <Text style={styles.saveText}>SAVE ADDRESS & CONTINUE →</Text>
+          <Text style={styles.saveText} maxFontSizeMultiplier={1.15}>SAVE ADDRESS & CONTINUE →</Text>
         </TouchableOpacity>
         <TouchableOpacity style={styles.cancelBtn} onPress={() => navigation.goBack()}>
-          <Text style={styles.cancelText}>CANCEL & RETURN TO CHECKOUT</Text>
+          <Text style={styles.cancelText}>CANCEL & GO BACK</Text>
         </TouchableOpacity>
       </MobileFormView>
     </SafeAreaView>
@@ -250,10 +368,10 @@ const styles = StyleSheet.create({
   },
   phoneRow: { flexDirection: 'row', alignItems: 'center', backgroundColor: Colors.surfacePill, borderRadius: Radii.md, paddingHorizontal: 12, height: 46, gap: 10 },
   countryCode: { fontFamily: Fonts.sans, fontSize: 13, fontWeight: '600', color: Colors.textPrimary },
-  phoneInput: { flex: 1, fontFamily: Fonts.sans, fontSize: 13.5, color: Colors.textPrimary },
+  phoneInput: { flex: 1, fontFamily: Fonts.sans, fontSize: 13.5, color: Colors.textPrimary, paddingVertical: 0 },
   verifiedCity: { fontFamily: Fonts.sans, fontSize: 11, fontWeight: '600', color: Colors.gold, marginTop: 6 },
-  tagRow: { flexDirection: 'row', gap: 8, marginTop: 12 },
-  tagBtn: { flex: 1, paddingVertical: 11, borderRadius: Radii.md, backgroundColor: Colors.surfacePill, alignItems: 'center' },
+  tagRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 12 },
+  tagBtn: { flex: 1, minWidth: 86, paddingVertical: 11, paddingHorizontal: 6, borderRadius: Radii.md, backgroundColor: Colors.surfacePill, alignItems: 'center' },
   tagBtnActive: { backgroundColor: Colors.obsidian },
   tagBtnText: { fontFamily: Fonts.sans, fontSize: 11, fontWeight: '700', color: Colors.textPrimary },
   discretionBox: { marginTop: 12, backgroundColor: Colors.bg, borderRadius: Radii.md, padding: 12 },
@@ -266,4 +384,18 @@ const styles = StyleSheet.create({
   saveText: { fontFamily: Fonts.sans, fontSize: 12, fontWeight: '700', letterSpacing: 1, color: Colors.white },
   cancelBtn: { alignItems: 'center', paddingVertical: 14 },
   cancelText: { fontFamily: Fonts.sans, fontSize: 11, fontWeight: '700', color: Colors.textSecondary },
+  errorBanner: {
+    backgroundColor: Colors.dangerBg,
+    borderRadius: Radii.md,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    marginBottom: 12,
+  },
+  errorText: {
+    fontFamily: Fonts.sans,
+    fontSize: 12,
+    color: Colors.danger,
+    fontWeight: '600',
+    textAlign: 'center',
+  },
 });

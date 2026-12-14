@@ -302,19 +302,29 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const clearCart = useCallback(() => setCartItems([]), []);
 
-  const applyPromoCode = useCallback((code: string | null) => {
-    if (!code) {
-      setAppliedPromoCode(null);
-      return { ok: true, message: 'Promo removed' };
-    }
-    const clean = code.trim().toUpperCase();
-    const found = COUPONS.find(c => c.code === clean);
-    if (!found) {
-      return { ok: false, message: 'Unrecognized atelier passcode.' };
-    }
-    setAppliedPromoCode(found.code);
-    return { ok: true, message: `${found.code} applied` };
-  }, []);
+  const applyPromoCode = useCallback(
+    (code: string | null) => {
+      if (!code) {
+        setAppliedPromoCode(null);
+        return { ok: true, message: 'Promo removed' };
+      }
+      const clean = code.trim().toUpperCase();
+      const found = COUPONS.find(c => c.code === clean);
+      if (!found) {
+        return { ok: false, message: 'Unrecognized atelier passcode.' };
+      }
+      const currentSubtotal = cartItems.reduce((sum, i) => sum + i.product.price * i.quantity, 0);
+      if (currentSubtotal > 0 && currentSubtotal < found.minOrder) {
+        return {
+          ok: false,
+          message: `Minimum bag ₹${found.minOrder.toLocaleString('en-IN')} required for ${found.code}.`,
+        };
+      }
+      setAppliedPromoCode(found.code);
+      return { ok: true, message: `${found.code} applied` };
+    },
+    [cartItems],
+  );
 
   const cartTotals = useMemo(() => {
     const itemCount = cartItems.reduce((sum, i) => sum + i.quantity, 0);
@@ -327,7 +337,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     let promoDiscount = 0;
     if (appliedPromoCode) {
       const coupon = COUPONS.find(c => c.code === appliedPromoCode);
-      if (coupon) {
+      if (coupon && bagSubtotal >= coupon.minOrder) {
         if (coupon.discountPercent) {
           promoDiscount = Math.round((bagSubtotal * coupon.discountPercent) / 100);
         } else {
@@ -411,6 +421,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const deleteAddress = useCallback((id: string) => {
     setAddresses(prev => {
+      if (prev.length <= 1) return prev;
       const filtered = prev.filter(a => a.id !== id);
       setSelectedAddressId(curr =>
         curr === id && filtered.length > 0 ? filtered[0].id : curr,
@@ -438,6 +449,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const deletePaymentMethod = useCallback((id: string) => {
     setPaymentMethods(prev => {
+      if (prev.length <= 1) return prev;
       const filtered = prev.filter(p => p.id !== id);
       setSelectedPaymentId(curr =>
         curr === id && filtered.length > 0 ? filtered[0].id : curr,
@@ -448,7 +460,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const placeOrder = useCallback(
     (paymentModeLabel?: string) => {
-      const addr = addresses.find(a => a.id === selectedAddressId) || addresses[0];
+      const addr =
+        addresses.find(a => a.id === selectedAddressId) ||
+        addresses[0] ||
+        DEFAULT_ADDRESSES[0];
       const pm = paymentMethods.find(p => p.id === selectedPaymentId);
       const id = `#SR-${Math.floor(90000 + Math.random() * 9999)}-LX`;
       const arrivalMap: Record<DeliverySpeed, string> = {

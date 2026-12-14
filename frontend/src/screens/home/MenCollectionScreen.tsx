@@ -10,6 +10,7 @@ import { SegmentTabs } from '../../components/SegmentTabs';
 import { useApp } from '../../context/AppContext';
 import { Colors, Fonts, Radii } from '../../theme/tokens';
 import { DepartmentTab, RootStackParamList } from '../../types';
+import { navigateToDepartment } from '../../utils/navigation';
 import { useResponsive } from '../../utils/responsive';
 
 const MEN_HIGHLIGHTS = [
@@ -32,10 +33,13 @@ export const MenCollectionScreen: React.FC<MenCollectionProps> = ({
 }) => {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const { products } = useApp();
-  const { getHeroHeight, getSliderCardWidth } = useResponsive();
+  const { getHeroHeight, getScaledHeight, getSliderCardWidth, contentMaxWidth } = useResponsive();
 
   const menProducts = products.filter(p => p.department === 'men');
   const heroHeight = getHeroHeight(440);
+  const wideHeight = getScaledHeight(245, 0.38);
+  const wideShortHeight = getScaledHeight(175, 0.3);
+  const halfHeight = getScaledHeight(215, 0.34);
   const sliderWidth = getSliderCardWidth(182);
 
   const handleSegment = (tab: DepartmentTab) => {
@@ -43,14 +47,16 @@ export const MenCollectionScreen: React.FC<MenCollectionProps> = ({
       onSegmentSelect(tab);
       return;
     }
-    if (tab === 'OFFER') navigation.replace('OfferScreen');
-    else if (tab === 'NEW IN') navigation.replace('NewInScreen');
-    else if (tab === 'WOMEN') navigation.replace('WomenCollection');
-    else if (tab === 'KIDS') navigation.replace('KidsCollection');
+    navigateToDepartment(navigation, tab);
   };
 
   const content = (
-    <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scroll}>
+    <ScrollView
+      showsVerticalScrollIndicator={false}
+      contentContainerStyle={[
+        styles.scroll,
+        contentMaxWidth ? { maxWidth: contentMaxWidth, width: '100%', alignSelf: 'center' } : null,
+      ]}>
         <TouchableOpacity
           activeOpacity={0.92}
           style={[styles.heroWrap, { height: heroHeight }]}
@@ -73,8 +79,8 @@ export const MenCollectionScreen: React.FC<MenCollectionProps> = ({
               <View style={styles.circleBorder}>
                 <Image source={item.img} style={styles.circleImg} resizeMode="cover" fadeDuration={0} />
               </View>
-              <Text style={styles.circleLabel}>{item.label}</Text>
-              <Text style={styles.circleSub}>{item.sub}</Text>
+              <Text style={styles.circleLabel} numberOfLines={1} maxFontSizeMultiplier={1.1}>{item.label}</Text>
+              <Text style={styles.circleSub} numberOfLines={1} maxFontSizeMultiplier={1.1}>{item.sub}</Text>
             </TouchableOpacity>
           ))}
         </ScrollView>
@@ -85,7 +91,7 @@ export const MenCollectionScreen: React.FC<MenCollectionProps> = ({
           <Text style={styles.secSub}>A curated wardrobe for every occasion.</Text>
 
           <TouchableOpacity
-            style={styles.wideCat}
+            style={[styles.wideCat, { height: wideHeight }]}
             onPress={() => navigation.navigate('CategoryListing', { category: 'men', title: 'Shirts' })}>
             <Image source={Images.menCatShirts} style={styles.wideImg} resizeMode="cover" fadeDuration={0} />
           </TouchableOpacity>
@@ -94,17 +100,17 @@ export const MenCollectionScreen: React.FC<MenCollectionProps> = ({
             <TouchableOpacity
               style={styles.halfCat}
               onPress={() => navigation.navigate('CategoryListing', { category: 'men', title: 'T-Shirts' })}>
-              <Image source={Images.menCatTshirts} style={styles.halfImg} resizeMode="cover" fadeDuration={0} />
+              <Image source={Images.menCatTshirts} style={[styles.halfImg, { height: halfHeight }]} resizeMode="cover" fadeDuration={0} />
             </TouchableOpacity>
             <TouchableOpacity
               style={styles.halfCat}
               onPress={() => navigation.navigate('CategoryListing', { category: 'men', title: 'Trousers' })}>
-              <Image source={Images.menCatTrousers} style={styles.halfImg} resizeMode="cover" fadeDuration={0} />
+              <Image source={Images.menCatTrousers} style={[styles.halfImg, { height: halfHeight }]} resizeMode="cover" fadeDuration={0} />
             </TouchableOpacity>
           </View>
 
           <TouchableOpacity
-            style={styles.wideCatShort}
+            style={[styles.wideCatShort, { height: wideShortHeight }]}
             onPress={() => navigation.navigate('CategoryListing', { category: 'men', title: 'Innerwear' })}>
             <Image source={Images.menCatInnerwear} style={styles.wideImg} resizeMode="cover" fadeDuration={0} />
           </TouchableOpacity>
@@ -113,12 +119,12 @@ export const MenCollectionScreen: React.FC<MenCollectionProps> = ({
             <TouchableOpacity
               style={styles.halfCat}
               onPress={() => navigation.navigate('CategoryListing', { category: 'men', title: 'Jeans' })}>
-              <Image source={Images.menCatJeans} style={styles.halfImg} resizeMode="cover" fadeDuration={0} />
+              <Image source={Images.menCatJeans} style={[styles.halfImg, { height: halfHeight }]} resizeMode="cover" fadeDuration={0} />
             </TouchableOpacity>
             <TouchableOpacity
               style={styles.halfCat}
               onPress={() => navigation.navigate('CategoryListing', { category: 'men', title: 'Nightwear' })}>
-              <Image source={Images.menCatNightwear} style={styles.halfImg} resizeMode="cover" fadeDuration={0} />
+              <Image source={Images.menCatNightwear} style={[styles.halfImg, { height: halfHeight }]} resizeMode="cover" fadeDuration={0} />
             </TouchableOpacity>
           </View>
 
@@ -126,18 +132,18 @@ export const MenCollectionScreen: React.FC<MenCollectionProps> = ({
             <TouchableOpacity
               style={styles.halfCat}
               onPress={() => navigation.navigate('CategoryListing', { category: 'men', title: 'Loungewear' })}>
-              <Image source={Images.menCatLoungewear} style={styles.halfImg} resizeMode="cover" fadeDuration={0} />
+              <Image source={Images.menCatLoungewear} style={[styles.halfImg, { height: halfHeight }]} resizeMode="cover" fadeDuration={0} />
             </TouchableOpacity>
             <TouchableOpacity
               style={styles.halfCat}
               onPress={() => navigation.navigate('CategoryListing', { category: 'men', title: 'Activewear' })}>
-              <Image source={Images.menCatActivewear} style={styles.halfImg} resizeMode="cover" fadeDuration={0} />
+              <Image source={Images.menCatActivewear} style={[styles.halfImg, { height: halfHeight }]} resizeMode="cover" fadeDuration={0} />
             </TouchableOpacity>
           </View>
         </View>
 
         <View style={[styles.pad, styles.rowBetween]}>
-          <View>
+          <View style={styles.flexOnePad}>
             <Text style={styles.eyebrow}>ICONIC SELECTION</Text>
             <Text style={styles.secHeading}>What Everyone&apos;s Loving</Text>
           </View>
@@ -166,7 +172,7 @@ export const MenCollectionScreen: React.FC<MenCollectionProps> = ({
   }
 
   return (
-    <SafeAreaView style={styles.safe} edges={isTabRoot ? ['top'] : ['top', 'bottom']}>
+    <SafeAreaView style={styles.safe} edges={isTabRoot ? ['top', 'left', 'right'] : ['top', 'bottom', 'left', 'right']}>
       <AtelierHeader variant="brand" />
       <SegmentTabs active="MEN" onSelect={handleSegment} />
       {content}
@@ -204,6 +210,7 @@ const styles = StyleSheet.create({
   halfCat: { flex: 1, borderRadius: Radii.lg, overflow: 'hidden' },
   halfImg: { width: '100%', height: 215 },
   rowBetween: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  flexOnePad: { flex: 1, paddingRight: 10 },
   viewAll: { fontFamily: Fonts.sans, fontSize: 10.5, fontWeight: '700', color: Colors.textPrimary },
   slider: { paddingHorizontal: 16, gap: 12, paddingTop: 8 },
 });

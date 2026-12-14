@@ -16,7 +16,7 @@ import { MobileFormView } from '../../components/MobileFormView';
 import { useApp } from '../../context/AppContext';
 import { Colors, Fonts, Radii } from '../../theme/tokens';
 import { RootStackParamList } from '../../types';
-import { animateLayout, SmoothTransitionView } from '../../utils/motion';
+import { SmoothTransitionView } from '../../utils/motion';
 import { navigateToDepartment } from '../../utils/navigation';
 import { useResponsive } from '../../utils/responsive';
 
@@ -68,8 +68,8 @@ const CURATIONS = [
 ];
 
 export const SearchScreen: React.FC<Props> = ({ navigation }) => {
-  const { recentSearches, removeRecentSearch, clearRecentSearches, addRecentSearch } = useApp();
-  const { getGridItemWidth } = useResponsive();
+  const { products, recentSearches, removeRecentSearch, clearRecentSearches, addRecentSearch } = useApp();
+  const { getGridItemWidth, contentMaxWidth } = useResponsive();
   const [query, setQuery] = useState('');
   const [dept, setDept] = useState<(typeof DEPTS)[number]>('Women');
 
@@ -87,7 +87,16 @@ export const SearchScreen: React.FC<Props> = ({ navigation }) => {
     const clean = q.trim();
     if (!clean) return;
     addRecentSearch(clean);
-    if (clean.toLowerCase().includes('kids')) {
+    const lower = clean.toLowerCase();
+    const hasMatch = products.some(
+      p =>
+        p.title.toLowerCase().includes(lower) ||
+        p.fabric.toLowerCase().includes(lower) ||
+        p.brand.toLowerCase().includes(lower) ||
+        p.subcategory.toLowerCase().includes(lower) ||
+        p.department.toLowerCase().includes(lower),
+    );
+    if (!hasMatch || lower.includes('kids')) {
       navigation.navigate('NoSearchResults', { query: clean });
     } else {
       navigation.navigate('SearchResults', { query: clean });
@@ -95,15 +104,19 @@ export const SearchScreen: React.FC<Props> = ({ navigation }) => {
   };
 
   return (
-    <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
+    <SafeAreaView style={styles.safe} edges={['top', 'bottom', 'left', 'right']}>
       <View style={styles.header}>
         <TouchableOpacity onPress={() => navigation.goBack()} hitSlop={8}>
           <ArrowLeft size={21} color={Colors.textPrimary} />
         </TouchableOpacity>
-        <Text style={styles.headerTitle}>Curated Search</Text>
+        <Text style={styles.headerTitle} numberOfLines={1} maxFontSizeMultiplier={1.15}>Curated Search</Text>
       </View>
 
-      <MobileFormView contentContainerStyle={styles.scroll}>
+      <MobileFormView
+        contentContainerStyle={[
+          styles.scroll,
+          contentMaxWidth ? { maxWidth: contentMaxWidth, width: '100%', alignSelf: 'center' } : null,
+        ]}>
         {/* Search Input */}
         <View style={styles.searchBar}>
           <Search size={17} color={Colors.textMuted} />
@@ -138,7 +151,7 @@ export const SearchScreen: React.FC<Props> = ({ navigation }) => {
           <TouchableOpacity
             style={styles.suggestBanner}
             onPress={() => navigation.navigate('SearchSuggestions', { query: query.trim() })}>
-            <Text style={styles.suggestBannerText}>
+            <Text style={styles.suggestBannerText} numberOfLines={1}>
               View live suggestions for &ldquo;{query.trim()}&rdquo;
             </Text>
             <Text style={styles.suggestBannerAction}>EXPLORE →</Text>
@@ -148,7 +161,7 @@ export const SearchScreen: React.FC<Props> = ({ navigation }) => {
         {/* Curated Departments */}
         <View style={styles.rowBetween}>
           <Text style={styles.eyebrow}>CURATED DEPARTMENTS</Text>
-          <Text style={styles.atelierMeta}>5 Ateliers</Text>
+          <Text style={styles.atelierMeta}>{DEPTS.length} Ateliers</Text>
         </View>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.deptRow}>
           {DEPTS.map(d => {
@@ -157,10 +170,7 @@ export const SearchScreen: React.FC<Props> = ({ navigation }) => {
               <TouchableOpacity
                 key={d}
                 style={[styles.deptChip, active && styles.deptChipActive]}
-                onPress={() => {
-                  animateLayout('ease');
-                  setDept(d);
-                }}>
+                onPress={() => setDept(d)}>
                 <Text style={[styles.deptText, active && styles.deptTextActive]}>{d}</Text>
               </TouchableOpacity>
             );
@@ -169,16 +179,12 @@ export const SearchScreen: React.FC<Props> = ({ navigation }) => {
 
         {/* Recent Searches */}
         <View style={[styles.rowBetween, styles.recentHeaderRow]}>
-          <Text style={styles.secHeading}>Recent Searches</Text>
+          <Text style={[styles.secHeading, { flex: 1, paddingRight: 8 }]}>Recent Searches</Text>
           <View style={styles.recentActions}>
             <TouchableOpacity onPress={() => navigation.navigate('RecentSearches')}>
               <Text style={styles.clearLink}>View All</Text>
             </TouchableOpacity>
-            <TouchableOpacity
-              onPress={() => {
-                animateLayout('ease');
-                clearRecentSearches();
-              }}>
+            <TouchableOpacity onPress={clearRecentSearches}>
               <Text style={styles.clearLink}>Clear All</Text>
             </TouchableOpacity>
           </View>
@@ -192,10 +198,7 @@ export const SearchScreen: React.FC<Props> = ({ navigation }) => {
             <Clock size={16} color={Colors.textMuted} />
             <Text style={styles.recentText}>{item.query}</Text>
             <TouchableOpacity
-              onPress={() => {
-                animateLayout('ease');
-                removeRecentSearch(item.query);
-              }}
+              onPress={() => removeRecentSearch(item.query)}
               hitSlop={8}>
               <X size={16} color={Colors.textMuted} />
             </TouchableOpacity>
@@ -219,7 +222,7 @@ export const SearchScreen: React.FC<Props> = ({ navigation }) => {
 
         {/* Atelier Curations */}
         <View style={[styles.rowBetween, styles.curationsHeaderRow]}>
-          <View>
+          <View style={{ flex: 1, paddingRight: 8 }}>
             <Text style={styles.eyebrow}>SEASONAL LOOKBOOK</Text>
             <Text style={styles.secHeading}>Atelier Curations</Text>
           </View>
@@ -275,9 +278,18 @@ export const SearchScreen: React.FC<Props> = ({ navigation }) => {
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: Colors.bg },
   flexOne: { flex: 1 },
-  header: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 18, paddingVertical: 12 },
-  headerTitle: { fontFamily: Fonts.serif, fontSize: 19, color: Colors.textPrimary },
-  scroll: { paddingHorizontal: 16, paddingBottom: 32 },
+  header: {
+    height: 54,
+    paddingHorizontal: 16,
+    backgroundColor: Colors.bg,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: Colors.border,
+  },
+  headerTitle: { fontFamily: Fonts.serif, fontSize: 17, color: Colors.textPrimary, flex: 1 },
+  scroll: { paddingHorizontal: 16, paddingTop: 14, paddingBottom: 32 },
   searchBar: {
     backgroundColor: Colors.surfacePill,
     borderRadius: Radii.pill,
@@ -301,7 +313,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginBottom: 14,
   },
-  suggestBannerText: { fontFamily: Fonts.sans, fontSize: 12, color: Colors.textPrimary, flex: 1 },
+  suggestBannerText: { fontFamily: Fonts.sans, fontSize: 12, color: Colors.textPrimary, flex: 1, paddingRight: 8 },
   suggestBannerAction: { fontFamily: Fonts.sans, fontSize: 10.5, fontWeight: '700', color: Colors.gold },
   rowBetween: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   eyebrow: { fontFamily: Fonts.sans, fontSize: 9.5, letterSpacing: 1.1, fontWeight: '700', color: Colors.gold },
@@ -334,7 +346,7 @@ const styles = StyleSheet.create({
   hashText: { fontFamily: Fonts.sans, fontSize: 12, fontWeight: '600', color: Colors.textPrimary },
   curationsHeaderRow: { marginTop: 22, marginBottom: 12 },
   viewAll: { fontFamily: Fonts.sans, fontSize: 12, fontWeight: '600', color: Colors.textPrimary },
-  curGrid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: 12 },
+  curGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
   curCard: { backgroundColor: Colors.white, borderRadius: Radii.lg, overflow: 'hidden', borderWidth: StyleSheet.hairlineWidth, borderColor: Colors.border },
   curImgWrap: { height: 170, position: 'relative' },
   curImg: { width: '100%', height: '100%' },

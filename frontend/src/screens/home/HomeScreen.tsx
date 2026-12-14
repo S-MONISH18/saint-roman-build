@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import {
   Image,
   ScrollView,
@@ -31,13 +31,20 @@ const STORIES = [
 export const HomeScreen: React.FC = () => {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const { products } = useApp();
-  const { getHeroHeight, getSliderCardWidth } = useResponsive();
+  const { getHeroHeight, getScaledHeight, getSliderCardWidth, contentMaxWidth } = useResponsive();
 
   const heroHeight = getHeroHeight(416);
+  const bannerHeight = getScaledHeight(212, 0.34);
+  const splitHeight = getScaledHeight(222, 0.36);
+  const giftingHeight = getScaledHeight(306, 0.44);
   const sliderWidth = getSliderCardWidth(168);
 
-  const intimatePicks = products.filter(p =>
-    ['savannah-lace-bra', 'onyx-balcony-bra', 'aura-featherlight-bra'].includes(p.id),
+  const intimatePicks = useMemo(
+    () =>
+      products.filter(p =>
+        ['savannah-lace-bra', 'onyx-balcony-bra', 'aura-featherlight-bra'].includes(p.id),
+      ),
+    [products],
   );
 
   const handleStoryPress = (id: string) => {
@@ -45,22 +52,42 @@ export const HomeScreen: React.FC = () => {
       navigateToDepartment(navigation, 'OFFER');
     } else if (id === 'newin') {
       navigateToDepartment(navigation, 'NEW IN');
+    } else if (id === 'winter') {
+      navigation.navigate('CategoryListing', {
+        category: 'nightwear',
+        title: "Winter '26 Sleepwear",
+      });
+    } else if (id === 'silk') {
+      navigation.navigate('CategoryListing', {
+        category: 'all',
+        title: 'Silk Atelier',
+        initialFilter: { fabrics: ['22-Momme Mulberry Silk'] },
+      });
     } else {
-      navigation.navigate('CategoryListing', { category: 'bras', title: 'Atelier Intimates' });
+      navigation.navigate('CategoryListing', {
+        category: 'bras',
+        title: 'Couture Lace Intimates',
+        initialFilter: { fabrics: ['French Chantilly Lace'] },
+      });
     }
   };
 
   return (
-    <SafeAreaView style={styles.safe} edges={['top']}>
+    <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
       <AtelierHeader variant="brand" />
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scroll}>
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={[
+          styles.scroll,
+          contentMaxWidth ? { maxWidth: contentMaxWidth, width: '100%', alignSelf: 'center' } : null,
+        ]}>
         {/* Announcement Bar */}
         <TouchableOpacity
           activeOpacity={0.85}
           style={styles.tickerBar}
           onPress={() => navigateToDepartment(navigation, 'OFFER')}>
           <ChevronLeft size={14} color={Colors.textSecondary} />
-          <Text style={styles.tickerText} numberOfLines={2}>
+          <Text style={styles.tickerText} numberOfLines={2} maxFontSizeMultiplier={1.15}>
             FESTIVE ATELIER • ENJOY UP TO 30% OFF •{'\n'}COMPLIMENTARY BESPOKE GIFT WRAPPING
           </Text>
           <ChevronRight size={14} color={Colors.textSecondary} />
@@ -84,7 +111,9 @@ export const HomeScreen: React.FC = () => {
                   <Image source={story.img!} style={styles.storyImg} resizeMode="cover" fadeDuration={0} />
                 )}
               </View>
-              <Text style={styles.storyLabel}>{story.label}</Text>
+              <Text style={styles.storyLabel} numberOfLines={1} maxFontSizeMultiplier={1.1}>
+                {story.label}
+              </Text>
             </TouchableOpacity>
           ))}
         </ScrollView>
@@ -100,7 +129,7 @@ export const HomeScreen: React.FC = () => {
         {/* Autumn Sleepwear Lookbook */}
         <TouchableOpacity
           activeOpacity={0.92}
-          style={styles.bannerCard}
+          style={[styles.bannerCard, { height: bannerHeight }]}
           onPress={() => navigation.navigate('CategoryListing', { category: 'nightwear', title: 'Sleepwear & Robes' })}>
           <Image source={Images.homeAutumnSleepwear} style={styles.bannerImg} resizeMode="cover" fadeDuration={0} />
         </TouchableOpacity>
@@ -109,13 +138,13 @@ export const HomeScreen: React.FC = () => {
         <View style={styles.splitRow}>
           <TouchableOpacity
             activeOpacity={0.9}
-            style={styles.splitCard}
+            style={[styles.splitCard, { height: splitHeight }]}
             onPress={() => navigateToDepartment(navigation, 'WOMEN')}>
             <Image source={Images.homeWomenBridal} style={styles.splitImg} resizeMode="cover" fadeDuration={0} />
           </TouchableOpacity>
           <TouchableOpacity
             activeOpacity={0.9}
-            style={styles.splitCard}
+            style={[styles.splitCard, { height: splitHeight }]}
             onPress={() => navigateToDepartment(navigation, 'MEN')}>
             <Image source={Images.homeMenLounge} style={styles.splitImg} resizeMode="cover" fadeDuration={0} />
           </TouchableOpacity>
@@ -124,20 +153,20 @@ export const HomeScreen: React.FC = () => {
         {/* Autumn Lace Detail Card */}
         <TouchableOpacity
           activeOpacity={0.92}
-          style={styles.bannerCard}
+          style={[styles.bannerCard, { height: bannerHeight }]}
           onPress={() => navigateToDepartment(navigation, 'NEW IN')}>
           <Image source={Images.homeAutumnLace} style={styles.bannerImg} resizeMode="cover" fadeDuration={0} />
         </TouchableOpacity>
 
         {/* Pure Silk & Delicate Lace Inners Slider */}
         <View style={styles.sectionHeader}>
-          <View>
+          <View style={styles.sectionTitleWrap}>
             <Text style={styles.sectionEyebrow}>ATELIER INTIMATES</Text>
             <Text style={styles.sectionTitle}>Pure Silk & Delicate Lace Inners</Text>
           </View>
           <TouchableOpacity
             onPress={() => navigation.navigate('CategoryListing', { category: 'bras', title: 'Bras' })}>
-            <Text style={styles.viewAllText}>VIEW ALL {'>>'}</Text>
+            <Text style={styles.viewAllText} maxFontSizeMultiplier={1.15}>VIEW ALL {'>>'}</Text>
           </TouchableOpacity>
         </View>
 
@@ -158,7 +187,7 @@ export const HomeScreen: React.FC = () => {
         {/* Luxury Gifting Edit */}
         <TouchableOpacity
           activeOpacity={0.92}
-          style={styles.giftingCard}
+          style={[styles.giftingCard, { height: giftingHeight }]}
           onPress={() => navigateToDepartment(navigation, 'OFFER')}>
           <Image source={Images.homeGiftingEdit} style={styles.giftingImg} resizeMode="cover" fadeDuration={0} />
         </TouchableOpacity>
@@ -170,8 +199,10 @@ export const HomeScreen: React.FC = () => {
               <Star key={i} size={13} color={Colors.gold} fill={Colors.gold} />
             ))}
           </View>
-          <Text style={styles.trustHeadline}>4.9/5 RATED BY 10,000+ PATRONS WORLDWIDE</Text>
-          <Text style={styles.trustSub}>
+          <Text style={styles.trustHeadline} maxFontSizeMultiplier={1.15}>
+            4.9/5 RATED BY 10,000+ PATRONS WORLDWIDE
+          </Text>
+          <Text style={styles.trustSub} maxFontSizeMultiplier={1.15}>
             FREE EXPRESS DELIVERY  •  100% INSPECTED ATELIER  •{'\n'}EASY 14-DAY RETURNS
           </Text>
         </View>
@@ -192,6 +223,8 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   tickerText: {
+    flex: 1,
+    paddingHorizontal: 6,
     fontFamily: Fonts.sans,
     fontSize: 9.5,
     letterSpacing: 1,
@@ -266,7 +299,9 @@ const styles = StyleSheet.create({
     alignItems: 'flex-end',
     marginTop: 4,
     marginBottom: 12,
+    gap: 10,
   },
+  sectionTitleWrap: { flex: 1 },
   sectionEyebrow: {
     fontFamily: Fonts.sans,
     fontSize: 9.5,
@@ -316,6 +351,7 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     letterSpacing: 0.8,
     color: Colors.textPrimary,
+    textAlign: 'center',
     marginBottom: 6,
   },
   trustSub: {

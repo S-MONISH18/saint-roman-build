@@ -1,6 +1,7 @@
 import React from 'react';
 import Svg, { Circle, Line, Path, Rect, Text as SvgText } from 'react-native-svg';
 import { Colors } from '../theme/tokens';
+import { useResponsive } from '../utils/responsive';
 
 export const AtelierWaveSeal: React.FC<{ size?: number }> = ({ size = 60 }) => (
   <Svg width={size} height={size} viewBox="0 0 64 64">
@@ -31,8 +32,12 @@ export const AtelierWaveSeal: React.FC<{ size?: number }> = ({ size = 60 }) => (
   </Svg>
 );
 
-export const BustMeasureDiagram: React.FC<{ mode: 'underbust' | 'fullbust' }> = ({ mode }) => (
-  <Svg width="100%" height={116} viewBox="0 0 280 116">
+export const BustMeasureDiagram: React.FC<{ mode: 'underbust' | 'fullbust' }> = ({ mode }) => {
+  const { width, contentMaxWidth } = useResponsive();
+  const effectiveW = Math.max(240, (contentMaxWidth ? Math.min(width, contentMaxWidth) : width) - 64);
+  const diagramHeight = Math.round(Math.max(100, Math.min(165, effectiveW * (116 / 280))));
+  return (
+    <Svg width="100%" height={diagramHeight} viewBox="0 0 280 116">
     <Rect x={0} y={0} width={280} height={116} rx={12} fill="#EFECE5" />
     {/* Torso outline */}
     <Path
@@ -87,11 +92,16 @@ export const BustMeasureDiagram: React.FC<{ mode: 'underbust' | 'fullbust' }> = 
         </SvgText>
       </>
     )}
-  </Svg>
-);
+    </Svg>
+  );
+};
 
-export const TailoringSilhouetteDiagram: React.FC = () => (
-  <Svg width={150} height={140} viewBox="0 0 150 140">
+export const TailoringSilhouetteDiagram: React.FC = () => {
+  const { isCompact } = useResponsive();
+  const w = isCompact ? 114 : 150;
+  const h = isCompact ? 106 : 140;
+  return (
+    <Svg width={w} height={h} viewBox="0 0 150 140">
     {/* Minimalist tailoring mannequin */}
     <Circle cx={75} cy={14} r={7} stroke="#6E665B" strokeWidth={1.2} fill="none" />
     <Path
@@ -103,6 +113,7 @@ export const TailoringSilhouetteDiagram: React.FC = () => (
     <Line x1={52} y1={42} x2={98} y2={42} stroke={Colors.gold} strokeWidth={1.4} strokeDasharray="3 2" />
     <Line x1={58} y1={62} x2={92} y2={62} stroke={Colors.gold} strokeWidth={1.4} strokeDasharray="3 2" />
     <Line x1={75} y1={120} x2={75} y2={132} stroke="#5A5349" strokeWidth={1.6} />
-    <Rect x={58} y={132} width={34} height={4} rx={2} fill="#5A5349" />
-  </Svg>
-);
+      <Rect x={58} y={132} width={34} height={4} rx={2} fill="#5A5349" />
+    </Svg>
+  );
+};

@@ -7,8 +7,9 @@ import { AtelierHeader } from '../../components/AtelierHeader';
 import { useApp } from '../../context/AppContext';
 import { Colors, Fonts, Radii } from '../../theme/tokens';
 import { NotificationItem, RootStackParamList } from '../../types';
-import { animateLayout, SmoothTransitionView } from '../../utils/motion';
+import { SmoothTransitionView } from '../../utils/motion';
 import { navigateToDepartment, navigateToTab } from '../../utils/navigation';
+import { useResponsive } from '../../utils/responsive';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Notifications'>;
 
@@ -16,6 +17,7 @@ const CATS = ['ALL', 'OFFERS', 'NEW IN', 'ORDERS', 'PERSONAL'] as const;
 
 export const NotificationsScreen: React.FC<Props> = ({ navigation }) => {
   const { notifications, unreadCount, markAllNotificationsRead, markNotificationRead } = useApp();
+  const { contentMaxWidth, horizontalPadding } = useResponsive();
   const [cat, setCat] = useState<(typeof CATS)[number]>('ALL');
 
   const filtered = useMemo(
@@ -84,9 +86,10 @@ export const NotificationsScreen: React.FC<Props> = ({ navigation }) => {
   };
 
   return (
-    <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
+    <SafeAreaView style={styles.safe} edges={['top', 'bottom', 'left', 'right']}>
       <AtelierHeader variant="back" title={`Notifications (${unreadCount})`} showSearch={false} showBell={false} showBag={false} />
-      <View style={styles.topActions}>
+      <View style={[styles.topActions, { paddingHorizontal: horizontalPadding }]}>
+        <View style={{ width: '100%', maxWidth: contentMaxWidth, alignSelf: 'center' }}>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.tabsRow}>
           {CATS.map(c => {
             const active = cat === c;
@@ -94,10 +97,7 @@ export const NotificationsScreen: React.FC<Props> = ({ navigation }) => {
               <TouchableOpacity
                 key={c}
                 style={styles.tabBtn}
-                onPress={() => {
-                  animateLayout('ease');
-                  setCat(c);
-                }}>
+                onPress={() => setCat(c)}>
                 <Text style={[styles.tabText, active && styles.tabTextActive]}>{c}</Text>
                 {active ? <View style={styles.underline} /> : null}
               </TouchableOpacity>
@@ -108,15 +108,35 @@ export const NotificationsScreen: React.FC<Props> = ({ navigation }) => {
           <Check size={12} color={Colors.textPrimary} />
           <Text style={styles.markReadText}>Mark As Read</Text>
         </TouchableOpacity>
+        </View>
       </View>
 
-      <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
+      <ScrollView
+        contentContainerStyle={[
+          styles.scroll,
+          { paddingHorizontal: horizontalPadding },
+        ]}
+        showsVerticalScrollIndicator={false}>
+        <View style={{ width: '100%', maxWidth: contentMaxWidth, alignSelf: 'center' }}>
         <SmoothTransitionView transitionKey={cat} duration={160} slideOffset={3}>
+          {filtered.length === 0 ? (
+            <View style={styles.emptyBox}>
+              <Bell size={22} color={Colors.gold} />
+              <Text style={styles.emptyTitle}>No alerts in {cat}</Text>
+              <Text style={styles.emptySub}>New atelier invitations and order updates will appear here.</Text>
+              {cat !== 'ALL' ? (
+                <TouchableOpacity style={styles.showAllBtn} onPress={() => setCat('ALL')}>
+                  <Text style={styles.showAllText}>VIEW ALL NOTIFICATIONS</Text>
+                </TouchableOpacity>
+              ) : null}
+            </View>
+          ) : null}
+
           {today.length > 0 ? (
             <>
               <View style={styles.secRow}>
                 <Text style={styles.secLabel}>TODAY</Text>
-                <Text style={styles.secCount}>{today.length} updates</Text>
+                <Text style={styles.secCount}>{today.length} {today.length === 1 ? 'update' : 'updates'}</Text>
               </View>
               {today.map(renderCard)}
             </>
@@ -126,12 +146,13 @@ export const NotificationsScreen: React.FC<Props> = ({ navigation }) => {
             <>
               <View style={[styles.secRow, { marginTop: 14 }]}>
                 <Text style={styles.secLabel}>YESTERDAY</Text>
-                <Text style={styles.secCount}>{yesterday.length} updates</Text>
+                <Text style={styles.secCount}>{yesterday.length} {yesterday.length === 1 ? 'update' : 'updates'}</Text>
               </View>
               {yesterday.map(renderCard)}
             </>
           ) : null}
         </SmoothTransitionView>
+        </View>
       </ScrollView>
     </SafeAreaView>
   );
@@ -164,10 +185,15 @@ const styles = StyleSheet.create({
   },
   iconWrap: { width: 42, height: 42, borderRadius: 21, backgroundColor: Colors.surfacePill, alignItems: 'center', justifyContent: 'center', position: 'relative' },
   unreadDot: { position: 'absolute', top: 0, right: 0, width: 9, height: 9, borderRadius: 4.5, backgroundColor: Colors.gold },
-  tagRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 4 },
+  tagRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 8, marginBottom: 4 },
   tagPill: { backgroundColor: Colors.surfacePill, paddingHorizontal: 8, paddingVertical: 2, borderRadius: Radii.pill },
   tagText: { fontFamily: Fonts.sans, fontSize: 9, fontWeight: '700', color: Colors.textPrimary },
   timeText: { fontFamily: Fonts.sans, fontSize: 11, color: Colors.textMuted },
   cardTitle: { fontFamily: Fonts.serif, fontSize: 15.5, color: Colors.textPrimary, marginBottom: 3 },
   cardBody: { fontFamily: Fonts.sans, fontSize: 12, color: Colors.textSecondary, lineHeight: 17 },
+  emptyBox: { backgroundColor: Colors.white, borderRadius: Radii.xl, padding: 24, alignItems: 'center', borderWidth: StyleSheet.hairlineWidth, borderColor: Colors.border, marginTop: 8 },
+  emptyTitle: { fontFamily: Fonts.serif, fontSize: 18, color: Colors.textPrimary, marginTop: 10 },
+  emptySub: { fontFamily: Fonts.sans, fontSize: 12, color: Colors.textSecondary, textAlign: 'center', marginTop: 4, lineHeight: 17 },
+  showAllBtn: { marginTop: 14, backgroundColor: Colors.obsidian, paddingHorizontal: 16, paddingVertical: 10, borderRadius: Radii.pill },
+  showAllText: { fontFamily: Fonts.sans, fontSize: 10.5, fontWeight: '700', color: Colors.white, letterSpacing: 0.7 },
 });

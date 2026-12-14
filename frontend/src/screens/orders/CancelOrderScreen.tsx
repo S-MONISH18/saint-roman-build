@@ -4,10 +4,13 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Clock, Wallet } from 'lucide-react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { AtelierHeader } from '../../components/AtelierHeader';
+import { MaisonCareStatusPage } from '../../components/MaisonCareBox';
 import { MobileFormView } from '../../components/MobileFormView';
 import { useApp } from '../../context/AppContext';
 import { Colors, Fonts, Radii } from '../../theme/tokens';
 import { RootStackParamList } from '../../types';
+import { navigateToTab } from '../../utils/navigation';
+import { useResponsive } from '../../utils/responsive';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'CancelOrder'>;
 
@@ -22,22 +25,69 @@ const REASONS = [
 
 export const CancelOrderScreen: React.FC<Props> = ({ navigation, route }) => {
   const { orders, cancelOrder } = useApp();
+  const { contentMaxWidth } = useResponsive();
   const order = orders.find(o => o.id === route.params.orderId) || orders[0];
-  const first = order.items[0];
   const [reason, setReason] = useState(REASONS[0]);
   const [notes, setNotes] = useState('');
 
+  if (!order) {
+    return (
+      <MaisonCareStatusPage
+        headerSubtitle="ORDER CARE"
+        eyebrow="ATELIER ARCHIVE"
+        headline="No order found."
+        description="Return to your orders list to manage active requests."
+        careLines={['Our atelier concierge is available 24/7 for assistance.']}
+        primaryLabel="RETURN TO HOME"
+        onPrimaryPress={() => navigateToTab(navigation, 'Home')}
+      />
+    );
+  }
+
+  if (order.status === 'CANCELLED' || order.status === 'DELIVERED') {
+    return (
+      <MaisonCareStatusPage
+        headerSubtitle="ORDER CARE"
+        eyebrow={order.status}
+        headline={order.status === 'CANCELLED' ? 'Already cancelled.' : 'Already delivered.'}
+        description={
+          order.status === 'CANCELLED'
+            ? `Order ${order.id} has already been cancelled.`
+            : `Order ${order.id} has been delivered. You can request a complimentary return or exchange instead.`
+        }
+        careLines={['Saint Roman 14-day white-glove return & exchange concierge is available.']}
+        primaryLabel={order.status === 'CANCELLED' ? 'VIEW REFUND STATUS' : 'RETURN OR EXCHANGE'}
+        onPrimaryPress={() =>
+          navigation.replace(
+            order.status === 'CANCELLED' ? 'RefundStatus' : 'ReturnExchange',
+            { orderId: order.id },
+          )
+        }
+        secondaryLabel="GO BACK"
+        onSecondaryPress={() => navigation.goBack()}
+      />
+    );
+  }
+
+  const first = order.items[0];
+  const isCod = order.paymentMethodLabel.toLowerCase().includes('cash');
+
   const handleConfirm = () => {
-    cancelOrder(order.id, reason);
+    const fullReason = notes.trim() ? `${reason} — ${notes.trim()}` : reason;
+    cancelOrder(order.id, fullReason);
     navigation.replace('OrderCancelled', { orderId: order.id, refundAmount: order.total });
   };
 
   return (
-    <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
+    <SafeAreaView style={styles.safe} edges={['top', 'bottom', 'left', 'right']}>
       <AtelierHeader variant="back" title="Cancel Order" showSearch={false} showBell={false} showBag={false} showConcierge showAccount />
-      <MobileFormView contentContainerStyle={styles.scroll}>
-        <View style={styles.rowBetween}>
-          <View>
+      <MobileFormView
+        contentContainerStyle={[
+          styles.scroll,
+          contentMaxWidth ? { maxWidth: contentMaxWidth, width: '100%', alignSelf: 'center' } : null,
+        ]}>
+        <View style={styles.rowBetweenWrap}>
+          <View style={{ flex: 1, paddingRight: 8 }}>
             <Text style={styles.heading}>Cancel Order</Text>
             <Text style={styles.orderId}>{order.id} • {order.date}</Text>
           </View>
@@ -46,18 +96,20 @@ export const CancelOrderScreen: React.FC<Props> = ({ navigation, route }) => {
           </View>
         </View>
 
-        <View style={styles.itemCard}>
-          <Image source={first.image} style={styles.thumb} resizeMode="cover" />
-          <View style={{ flex: 1 }}>
-            <Text style={styles.brand}>{first.brand}</Text>
-            <Text style={styles.title}>{first.title}</Text>
-            <Text style={styles.meta}>Size: {first.size} • {first.color} • Qty: {first.quantity}</Text>
-            <View style={[styles.rowBetween, { marginTop: 6 }]}>
-              <Text style={styles.price}>₹{first.price.toLocaleString('en-IN')}</Text>
-              <Text style={styles.totalMeta}>Total: ₹{order.total.toLocaleString('en-IN')}</Text>
+        {first ? (
+          <View style={styles.itemCard}>
+            <Image source={first.image} style={styles.thumb} resizeMode="cover" fadeDuration={0} />
+            <View style={{ flex: 1 }}>
+              <Text style={styles.brand}>{first.brand}</Text>
+              <Text style={styles.title}>{first.title}</Text>
+              <Text style={styles.meta}>Size: {first.size} • {first.color} • Qty: {first.quantity}</Text>
+              <View style={[styles.rowBetween, { marginTop: 6 }]}>
+                <Text style={styles.price}>₹{first.price.toLocaleString('en-IN')}</Text>
+                <Text style={styles.totalMeta}>Total: ₹{order.total.toLocaleString('en-IN')}</Text>
+              </View>
             </View>
           </View>
-        </View>
+        ) : null}
 
         <Text style={styles.qTitle}>Why do you want to cancel?</Text>
         <Text style={styles.qSub}>Select a reason to help us refine your atelier experience</Text>
@@ -89,7 +141,7 @@ export const CancelOrderScreen: React.FC<Props> = ({ navigation, route }) => {
 
         {/* Refund Summary */}
         <View style={styles.refundCard}>
-          <View style={styles.rowBetween}>
+          <View style={styles.rowBetweenWrap}>
             <Text style={styles.secHeading}>Refund Summary</Text>
             <View style={styles.fullPill}>
               <Text style={styles.fullText}>100% FULL REFUND</Text>
@@ -107,7 +159,9 @@ export const CancelOrderScreen: React.FC<Props> = ({ navigation, route }) => {
             <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center', marginTop: 6 }}>
               <Clock size={14} color={Colors.gold} />
               <Text style={styles.methodSub}>
-                Refund will be initiated instantly and credited within 2–4 hours by your bank
+                {isCod
+                  ? 'No prepayment was charged. Cancellation completes immediately.'
+                  : 'Refund will be initiated instantly and credited within 2–4 hours by your bank'}
               </Text>
             </View>
           </View>
@@ -139,6 +193,7 @@ const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: Colors.bg },
   scroll: { padding: 16, paddingBottom: 34 },
   rowBetween: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  rowBetweenWrap: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 6 },
   heading: { fontFamily: Fonts.serif, fontSize: 25, color: Colors.textPrimary },
   orderId: { fontFamily: Fonts.sans, fontSize: 12, color: Colors.textSecondary, marginTop: 2 },
   eligPill: { backgroundColor: Colors.surfaceSand, paddingHorizontal: 10, paddingVertical: 5, borderRadius: Radii.pill },
@@ -167,7 +222,7 @@ const styles = StyleSheet.create({
   radio: { width: 18, height: 18, borderRadius: 9, backgroundColor: Colors.surfaceSand, alignItems: 'center', justifyContent: 'center' },
   radioActive: { backgroundColor: Colors.obsidian },
   radioDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: Colors.white },
-  reasonText: { fontFamily: Fonts.sans, fontSize: 13.5, color: Colors.textPrimary },
+  reasonText: { flex: 1, fontFamily: Fonts.sans, fontSize: 13.5, color: Colors.textPrimary },
   notesLabel: { fontFamily: Fonts.sans, fontSize: 12, fontWeight: '600', color: Colors.textSecondary, marginTop: 14, marginBottom: 8 },
   notesBox: { backgroundColor: Colors.white, borderRadius: Radii.lg, padding: 14, minHeight: 88, fontFamily: Fonts.sans, fontSize: 13, color: Colors.textPrimary, borderWidth: StyleSheet.hairlineWidth, borderColor: Colors.border, marginBottom: 16 },
   refundCard: { backgroundColor: Colors.white, borderRadius: Radii.xl, padding: 16, borderWidth: StyleSheet.hairlineWidth, borderColor: Colors.border, marginBottom: 14 },

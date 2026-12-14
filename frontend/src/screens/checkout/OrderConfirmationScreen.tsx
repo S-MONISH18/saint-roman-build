@@ -1,27 +1,52 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Image, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Check, CheckCircle2, Copy, Headphones, MapPin, ShieldCheck, Wallet, X } from 'lucide-react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
+import { MaisonCareStatusPage } from '../../components/MaisonCareBox';
 import { useApp } from '../../context/AppContext';
 import { Colors, Fonts, Radii } from '../../theme/tokens';
 import { RootStackParamList } from '../../types';
 import { navigateToTab } from '../../utils/navigation';
+import { useResponsive } from '../../utils/responsive';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'OrderConfirmation'>;
 
 export const OrderConfirmationScreen: React.FC<Props> = ({ navigation, route }) => {
   const { orders } = useApp();
+  const { contentMaxWidth } = useResponsive();
   const order = orders.find(o => o.id === route.params.orderId) || orders[0];
   const [copied, setCopied] = useState(false);
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (timerRef.current) clearTimeout(timerRef.current);
+    };
+  }, []);
+
+  if (!order) {
+    return (
+      <MaisonCareStatusPage
+        headerSubtitle="ORDER STATUS"
+        eyebrow="ATELIER ARCHIVE"
+        headline="No order found."
+        description="Return to your home atelier to continue exploring our seasonal collections."
+        careLines={['Your Saint Roman concierge is always available to assist.']}
+        primaryLabel="RETURN TO HOME"
+        onPrimaryPress={() => navigateToTab(navigation, 'Home')}
+      />
+    );
+  }
 
   const handleCopy = () => {
     setCopied(true);
-    setTimeout(() => setCopied(false), 1600);
+    if (timerRef.current) clearTimeout(timerRef.current);
+    timerRef.current = setTimeout(() => setCopied(false), 1600);
   };
 
   return (
-    <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
+    <SafeAreaView style={styles.safe} edges={['top', 'bottom', 'left', 'right']}>
       <View style={styles.topBar}>
         <View style={{ width: 22 }} />
         <Text style={styles.brand}>SAINT ROMAN</Text>
@@ -30,7 +55,12 @@ export const OrderConfirmationScreen: React.FC<Props> = ({ navigation, route }) 
         </TouchableOpacity>
       </View>
 
-      <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
+      <ScrollView
+        contentContainerStyle={[
+          styles.scroll,
+          contentMaxWidth ? { maxWidth: contentMaxWidth, width: '100%', alignSelf: 'center' } : null,
+        ]}
+        showsVerticalScrollIndicator={false}>
         <View style={styles.center}>
           <View style={styles.checkRing}>
             <View style={styles.checkInner}>
@@ -72,12 +102,12 @@ export const OrderConfirmationScreen: React.FC<Props> = ({ navigation, route }) 
               <Text style={styles.whiteGloveText}>WHITE GLOVE</Text>
             </View>
           </View>
-          <Text style={styles.arrivalDate}>Tomorrow, Nov 29</Text>
-          <Text style={styles.arrivalTime}>Between 2:00 PM – 6:00 PM IST</Text>
+          <Text style={styles.arrivalDate}>{order.estimatedArrival}</Text>
+          <Text style={styles.arrivalTime}>Courier: {order.courierName}</Text>
           <View style={styles.stageRow}>
-            <Text style={styles.stageActive}>1. CONFIRMED</Text>
-            <Text style={styles.stageText}>2. ATELIER PREP</Text>
-            <Text style={styles.stageMuted}>3. VALET EN ROUTE</Text>
+            <Text style={styles.stageActive} numberOfLines={1}>1. CONFIRMED</Text>
+            <Text style={styles.stageText} numberOfLines={1}>2. ATELIER PREP</Text>
+            <Text style={styles.stageMuted} numberOfLines={1}>3. VALET EN ROUTE</Text>
           </View>
           <View style={styles.progTrack}>
             <View style={styles.progBar} />
@@ -93,7 +123,7 @@ export const OrderConfirmationScreen: React.FC<Props> = ({ navigation, route }) 
         </View>
         {order.items.map((it, idx) => (
           <View key={idx} style={styles.itemCard}>
-            <Image source={it.image} style={styles.itemImg} resizeMode="cover" />
+            <Image source={it.image} style={styles.itemImg} resizeMode="cover" fadeDuration={0} />
             <View style={{ flex: 1 }}>
               <Text style={styles.itemBrand}>{it.brand}</Text>
               <Text style={styles.itemTitle}>{it.title}</Text>
@@ -131,11 +161,11 @@ export const OrderConfirmationScreen: React.FC<Props> = ({ navigation, route }) 
         </View>
 
         <View style={[styles.card, styles.rowBetween]}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1, paddingRight: 10 }}>
             <Wallet size={17} color={Colors.textSecondary} />
-            <View>
+            <View style={{ flex: 1 }}>
               <Text style={styles.cardLabel}>PAYMENT MODE</Text>
-              <Text style={styles.payMode}>{order.paymentMethodLabel}</Text>
+              <Text style={styles.payMode} numberOfLines={1}>{order.paymentMethodLabel}</Text>
               <Text style={styles.taxNote}>RBI Authorized • Instant Clearance</Text>
             </View>
           </View>
@@ -208,7 +238,7 @@ const styles = StyleSheet.create({
   whiteGloveText: { fontFamily: Fonts.sans, fontSize: 9, fontWeight: '700', color: Colors.gold },
   arrivalDate: { fontFamily: Fonts.serif, fontSize: 20, color: Colors.textPrimary, marginTop: 6 },
   arrivalTime: { fontFamily: Fonts.sans, fontSize: 12, color: Colors.textSecondary, marginBottom: 10 },
-  stageRow: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 6 },
+  stageRow: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: 6, marginBottom: 6 },
   stageActive: { fontFamily: Fonts.sans, fontSize: 9, fontWeight: '700', color: Colors.textPrimary },
   stageText: { fontFamily: Fonts.sans, fontSize: 9, fontWeight: '600', color: Colors.textSecondary },
   stageMuted: { fontFamily: Fonts.sans, fontSize: 9, color: Colors.textMuted },

@@ -10,7 +10,7 @@ import { useApp } from '../../context/AppContext';
 import { Colors, Fonts, Radii } from '../../theme/tokens';
 import { FilterState, RootStackParamList } from '../../types';
 import { applyProductFilters, countActiveFilters, EMPTY_FILTER } from '../../utils/filtering';
-import { animateLayout, SmoothTransitionView } from '../../utils/motion';
+import { SmoothTransitionView } from '../../utils/motion';
 import { navigateToTab } from '../../utils/navigation';
 import { useResponsive } from '../../utils/responsive';
 
@@ -19,10 +19,11 @@ type Props = NativeStackScreenProps<RootStackParamList, 'CategoryListing'>;
 export const CategoryListingScreen: React.FC<Props> = ({ navigation, route }) => {
   const { category, title, initialFilter } = route.params;
   const { products, filterByScope, setScopeFilter } = useApp();
-  const { getGridItemWidth, getSliderCardWidth } = useResponsive();
+  const { getGridItemWidth, getScaledHeight, getSliderCardWidth, contentMaxWidth } = useResponsive();
   const [subChip, setSubChip] = useState('ALL');
   const [sortAsc, setSortAsc] = useState(false);
   const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
+  const initialFilterKey = JSON.stringify(initialFilter || {});
 
   useEffect(() => {
     setSubChip('ALL');
@@ -31,11 +32,13 @@ export const CategoryListingScreen: React.FC<Props> = ({ navigation, route }) =>
       ...(initialFilter || {}),
     });
     scrollRef.current?.scrollTo({ y: 0, animated: false });
-  }, [category, initialFilter, setScopeFilter]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [category, title, initialFilterKey, setScopeFilter]);
 
   const filter = filterByScope.category;
   const isPanties = category === 'panties';
   const isBras = category === 'bras';
+  const isMen = category === 'men';
 
   const baseProducts = useMemo(() => {
     if (category === 'bras') return products.filter(p => p.category === 'bras');
@@ -63,6 +66,8 @@ export const CategoryListingScreen: React.FC<Props> = ({ navigation, route }) =>
   const activeFilterCount = countActiveFilters(filter);
   const gridCellWidth = getGridItemWidth(32, 12);
   const sliderCardWidth = getSliderCardWidth(158);
+  const pantiesBannerHeight = getScaledHeight(158, 0.28);
+  const filterSignature = `${category}-${subChip}-${sortAsc}-${JSON.stringify(filter)}`;
 
   const headerSub = isPanties ? 'ATELIER COUTURE INTIMATES' : 'SAINT ROMAN ATELIER';
   const pageTitle = title || (isPanties ? 'Panties & Silhouettes' : isBras ? 'Bras' : 'Atelier Collection');
@@ -81,6 +86,14 @@ export const CategoryListingScreen: React.FC<Props> = ({ navigation, route }) =>
         { key: 'Balconette', label: 'BALCONETTE' },
         { key: 'Full Coverage', label: 'FULL COVERAGE' },
       ]
+    : isMen
+    ? [
+        { key: 'ALL', label: `ALL (${baseProducts.length})` },
+        { key: 'Shirt', label: 'SHIRTS' },
+        { key: 'Trouser', label: 'TROUSERS' },
+        { key: 'Boxer', label: 'INNERWEAR' },
+        { key: 'Silk', label: 'SILK' },
+      ]
     : [
         { key: 'ALL', label: `ALL (${baseProducts.length})` },
         { key: 'Silk', label: 'MULBERRY SILK' },
@@ -88,7 +101,6 @@ export const CategoryListingScreen: React.FC<Props> = ({ navigation, route }) =>
       ];
 
   const removeTag = (group: keyof FilterState, value: string) => {
-    animateLayout('ease');
     if (group === 'priceTier') {
       setScopeFilter('category', { ...filter, priceTier: null });
     } else if (Array.isArray(filter[group])) {
@@ -109,22 +121,30 @@ export const CategoryListingScreen: React.FC<Props> = ({ navigation, route }) =>
   ];
 
   return (
-    <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
+    <SafeAreaView style={styles.safe} edges={['top', 'bottom', 'left', 'right']}>
       <AtelierHeader
         variant="back"
         title={isPanties ? 'Categories' : pageTitle}
-        subtitle={isBras ? 'WOMENS' : undefined}
+        subtitle={isBras ? 'WOMENS' : 'SAINT ROMAN'}
       />
-      <ScrollView ref={scrollRef} showsVerticalScrollIndicator={false} contentContainerStyle={styles.scroll}>
+      <ScrollView
+        ref={scrollRef}
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={[
+          styles.scroll,
+          contentMaxWidth ? { maxWidth: contentMaxWidth, width: '100%', alignSelf: 'center' } : null,
+        ]}>
         <View style={styles.topPad}>
-          <View style={styles.rowBetween}>
+          <View style={styles.rowBetweenWrap}>
             <View style={styles.flexOne}>
               <Text style={styles.eyebrow}>{headerSub}</Text>
               <Text style={styles.heading}>{pageTitle}</Text>
             </View>
             {isBras ? (
               <View style={styles.piecesBadge}>
-                <Text style={styles.piecesBadgeText}>• {baseProducts.length} PIECES AVAILABLE</Text>
+                <Text style={styles.piecesBadgeText} maxFontSizeMultiplier={1.1}>
+                  • {baseProducts.length} PIECES AVAILABLE
+                </Text>
               </View>
             ) : null}
           </View>
@@ -137,7 +157,12 @@ export const CategoryListingScreen: React.FC<Props> = ({ navigation, route }) =>
 
         {isPanties ? (
           <View style={styles.pantiesBanner}>
-            <Image source={Images.pantiesBanner} style={styles.pantiesBannerImg} resizeMode="cover" fadeDuration={0} />
+            <Image
+              source={Images.pantiesBanner}
+              style={[styles.pantiesBannerImg, { height: pantiesBannerHeight }]}
+              resizeMode="cover"
+              fadeDuration={0}
+            />
             <View style={styles.pantiesBannerBody}>
               <Text style={styles.eyebrow}>• SEASONAL CAPSULE</Text>
               <Text style={styles.bannerTitle}>The Silk & Lace Silhouette Edit</Text>
@@ -161,11 +186,10 @@ export const CategoryListingScreen: React.FC<Props> = ({ navigation, route }) =>
               <TouchableOpacity
                 key={c.key}
                 style={[styles.chip, active && styles.chipActive]}
-                onPress={() => {
-                  animateLayout('ease');
-                  setSubChip(c.key);
-                }}>
-                <Text style={[styles.chipText, active && styles.chipTextActive]}>{c.label}</Text>
+                onPress={() => setSubChip(c.key)}>
+                <Text style={[styles.chipText, active && styles.chipTextActive]} maxFontSizeMultiplier={1.15}>
+                  {c.label}
+                </Text>
               </TouchableOpacity>
             );
           })}
@@ -188,16 +212,15 @@ export const CategoryListingScreen: React.FC<Props> = ({ navigation, route }) =>
             ].map(section => (
               <View key={section.title} style={styles.groupBlock}>
                 <View style={[styles.topPad, styles.rowBetween]}>
-                  <View>
+                  <View style={styles.flexOne}>
                     <Text style={styles.groupTitle}>{section.title}</Text>
                     <Text style={styles.groupSub}>{section.sub}</Text>
                   </View>
                   <TouchableOpacity
-                    onPress={() => {
-                      animateLayout('ease');
-                      setSubChip(section.title.includes('T-Shirt') ? 'T-Shirt' : 'Balconette');
-                    }}>
-                    <Text style={styles.viewAll}>VIEW ALL →</Text>
+                    onPress={() =>
+                      setSubChip(section.title.includes('T-Shirt') ? 'T-Shirt' : 'Balconette')
+                    }>
+                    <Text style={styles.viewAll} maxFontSizeMultiplier={1.15}>VIEW ALL →</Text>
                   </TouchableOpacity>
                 </View>
                 <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.hSlider}>
@@ -234,7 +257,7 @@ export const CategoryListingScreen: React.FC<Props> = ({ navigation, route }) =>
         {/* Filter & Sort Toolbar */}
         <View style={styles.toolbarWrap}>
           <View style={styles.rowBetween}>
-            <Text style={styles.shopAllHeading}>
+            <Text style={[styles.shopAllHeading, styles.flexOne]} numberOfLines={1}>
               {isPanties ? 'All Panties & Briefs' : isBras ? 'SHOP ALL BRAS' : pageTitle.toUpperCase()}
             </Text>
             <Text style={styles.countText}>{filtered.length} PIECES</Text>
@@ -252,7 +275,13 @@ export const CategoryListingScreen: React.FC<Props> = ({ navigation, route }) =>
                 })
               }>
               <SlidersHorizontal size={14} color={Colors.textPrimary} />
-              <Text style={styles.filterBtnText}>REFINE & FILTER</Text>
+              <Text
+                style={styles.filterBtnText}
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                maxFontSizeMultiplier={1.1}>
+                REFINE & FILTER
+              </Text>
               {activeFilterCount > 0 ? (
                 <View style={styles.badgeNum}>
                   <Text style={styles.badgeNumText}>{activeFilterCount}</Text>
@@ -262,13 +291,14 @@ export const CategoryListingScreen: React.FC<Props> = ({ navigation, route }) =>
 
             <TouchableOpacity
               style={styles.sortBtn}
-              onPress={() => {
-                animateLayout('ease');
-                setSortAsc(s => !s);
-              }}>
+              onPress={() => setSortAsc(s => !s)}>
               <ArrowUpDown size={13} color={Colors.textPrimary} />
-              <Text style={styles.filterBtnText}>
-                {sortAsc ? 'SORT: PRICE LOW → HIGH' : 'SORT: RECOMMENDED'}
+              <Text
+                style={styles.filterBtnText}
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                maxFontSizeMultiplier={1.1}>
+                {sortAsc ? 'SORT: LOW → HIGH' : 'SORT: RECOMMENDED'}
               </Text>
             </TouchableOpacity>
           </View>
@@ -285,18 +315,15 @@ export const CategoryListingScreen: React.FC<Props> = ({ navigation, route }) =>
                 </TouchableOpacity>
               ))}
               <TouchableOpacity
-                onPress={() => {
-                  animateLayout('ease');
-                  setScopeFilter('category', EMPTY_FILTER);
-                }}>
+                onPress={() => setScopeFilter('category', EMPTY_FILTER)}>
                 <Text style={styles.clearAllLink}>CLEAR ALL</Text>
               </TouchableOpacity>
             </View>
           ) : null}
         </View>
 
-        {/* 2-Column Product Grid */}
-        <SmoothTransitionView transitionKey={`${category}-${subChip}-${sortAsc}-${activeFilterCount}`} duration={170}>
+        {/* Responsive Product Grid */}
+        <SmoothTransitionView transitionKey={filterSignature} duration={180}>
           {filtered.length === 0 ? (
             <View style={styles.emptyBox}>
               <Text style={styles.emptyTitle}>No matching silhouettes</Text>
@@ -306,7 +333,6 @@ export const CategoryListingScreen: React.FC<Props> = ({ navigation, route }) =>
               <TouchableOpacity
                 style={styles.resetFilterBtn}
                 onPress={() => {
-                  animateLayout('ease');
                   setSubChip('ALL');
                   setScopeFilter('category', EMPTY_FILTER);
                 }}>
@@ -364,10 +390,11 @@ export const CategoryListingScreen: React.FC<Props> = ({ navigation, route }) =>
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: Colors.bg },
-  flexOne: { flex: 1 },
+  flexOne: { flex: 1, paddingRight: 8 },
   scroll: { paddingBottom: 34 },
   topPad: { paddingHorizontal: 16, paddingTop: 14 },
   rowBetween: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  rowBetweenWrap: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
   eyebrow: { fontFamily: Fonts.sans, fontSize: 9.5, letterSpacing: 1.1, fontWeight: '700', color: Colors.gold },
   heading: { fontFamily: Fonts.serif, fontSize: 28, color: Colors.textPrimary, marginTop: 2 },
   piecesBadge: { backgroundColor: Colors.surfaceSand, paddingHorizontal: 10, paddingVertical: 5, borderRadius: Radii.pill },
@@ -452,7 +479,7 @@ const styles = StyleSheet.create({
   },
   activeTagText: { fontFamily: Fonts.sans, fontSize: 10.5, color: Colors.textPrimary },
   clearAllLink: { fontFamily: Fonts.sans, fontSize: 10.5, fontWeight: '700', color: Colors.textSecondary, marginLeft: 4 },
-  grid: { paddingHorizontal: 16, flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: 12 },
+  grid: { paddingHorizontal: 16, flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
   emptyBox: {
     marginHorizontal: 16,
     backgroundColor: Colors.white,

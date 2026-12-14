@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Image,
   StyleSheet,
@@ -13,14 +13,17 @@ import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { AtelierHeader } from '../../components/AtelierHeader';
 import { MobileFormView } from '../../components/MobileFormView';
 import { useApp } from '../../context/AppContext';
+import { COUPONS } from '../../data/catalog';
 import { Colors, Fonts, Radii } from '../../theme/tokens';
 import { RootStackParamList } from '../../types';
-import { animateLayout } from '../../utils/motion';
+import { SmoothTransitionView } from '../../utils/motion';
+import { useResponsive } from '../../utils/responsive';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Checkout'>;
 
 export const CheckoutScreen: React.FC<Props> = ({ navigation }) => {
   const insets = useSafeAreaInsets();
+  const { contentMaxWidth } = useResponsive();
   const {
     addresses,
     selectedAddressId,
@@ -28,6 +31,8 @@ export const CheckoutScreen: React.FC<Props> = ({ navigation }) => {
     cartTotals,
     appliedPromoCode,
     applyPromoCode,
+    paymentMethods,
+    selectedPaymentId,
     placeOrder,
   } = useApp();
 
@@ -37,17 +42,32 @@ export const CheckoutScreen: React.FC<Props> = ({ navigation }) => {
   const [payMethod, setPayMethod] = useState<'upi' | 'card' | 'netbanking' | 'cod'>('upi');
   const [upiVpa, setUpiVpa] = useState('aadhavan@oksbi');
   const [upiVerified, setUpiVerified] = useState(true);
+  const [payError, setPayError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (appliedPromoCode) {
+      setPasscodeInput(appliedPromoCode);
+    }
+  }, [appliedPromoCode]);
 
   const addr = addresses.find(a => a.id === selectedAddressId) || addresses[0];
+  const savedCard = paymentMethods.find(p => p.id === selectedPaymentId && p.type === 'card')
+    || paymentMethods.find(p => p.type === 'card');
+  const activeCoupon = COUPONS.find(c => c.code === appliedPromoCode);
 
   const handleCompleteOrder = () => {
     if (cartItems.length === 0) {
       navigation.navigate('Cart');
       return;
     }
+    if (payMethod === 'upi' && !upiVpa.trim()) {
+      setPayError('Please enter your UPI Virtual Payment Address.');
+      return;
+    }
+    setPayError(null);
     const labelMap = {
-      upi: `UPI • ${upiVpa || 'aadhavan@oksbi'}`,
-      card: 'Credit / Debit Card •••• 8820',
+      upi: `UPI • ${upiVpa.trim()}`,
+      card: savedCard ? `${savedCard.label} •••• ${savedCard.last4 || '8820'}` : 'Credit / Debit Card •••• 8820',
       netbanking: 'Net Banking • HDFC Premier',
       cod: 'Cash On Delivery (White-Glove)',
     };
@@ -56,9 +76,13 @@ export const CheckoutScreen: React.FC<Props> = ({ navigation }) => {
   };
 
   return (
-    <SafeAreaView style={styles.safe} edges={['top']}>
+    <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
       <AtelierHeader variant="back" title="Checkout" showSearch={false} showBell={false} showBag />
-      <MobileFormView contentContainerStyle={styles.scroll}>
+      <MobileFormView
+        contentContainerStyle={[
+          styles.scroll,
+          contentMaxWidth ? { maxWidth: contentMaxWidth, width: '100%', alignSelf: 'center' } : null,
+        ]}>
         <Text style={styles.stepText}>STEP 3 OF 3 • FINAL VERIFICATION</Text>
         <View style={styles.rowBetween}>
           <Text style={styles.heading}>Secure Checkout</Text>
@@ -71,43 +95,43 @@ export const CheckoutScreen: React.FC<Props> = ({ navigation }) => {
         </View>
 
         {/* Address */}
-        <View style={styles.card}>
-          <View style={styles.rowBetween}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-              <MapPin size={14} color={Colors.gold} />
-              <Text style={styles.cardLabel}>DELIVERY ADDRESS</Text>
+        {addr ? (
+          <View style={styles.card}>
+            <View style={styles.rowBetween}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flex: 1 }}>
+                <MapPin size={14} color={Colors.gold} />
+                <Text style={styles.cardLabel}>DELIVERY ADDRESS</Text>
+              </View>
+              <TouchableOpacity onPress={() => navigation.navigate('SelectDeliveryAddress', { fromCheckout: true })}>
+                <Text style={styles.changeLink}>CHANGE</Text>
+              </TouchableOpacity>
             </View>
-            <TouchableOpacity onPress={() => navigation.navigate('SelectDeliveryAddress', { fromCheckout: true })}>
-              <Text style={styles.changeLink}>CHANGE</Text>
-            </TouchableOpacity>
-          </View>
-          <View style={[styles.rowBetween, { marginTop: 8 }]}>
-            <Text style={styles.addrName}>{addr.name}</Text>
-            <View style={styles.badgeSand}>
-              <Text style={styles.badgeSandText}>DEFAULT • CONCIERGE</Text>
+            <View style={[styles.rowBetweenWrap, { marginTop: 8 }]}>
+              <Text style={[styles.addrName, { flexShrink: 1 }]}>{addr.name}</Text>
+              <View style={styles.badgeSand}>
+                <Text style={styles.badgeSandText}>
+                  {addr.isDefault ? 'DEFAULT • CONCIERGE' : `${addr.tag} • CONCIERGE`}
+                </Text>
+              </View>
+            </View>
+            <Text style={styles.addrText}>
+              {addr.house}, {addr.street}, {addr.city}, {addr.state} — {addr.postalCode}
+            </Text>
+            <Text style={styles.phoneText}>{addr.phone}</Text>
+            <View style={styles.noteBox}>
+              <Text style={styles.noteText}>White-glove discreet handoff to lobby concierge</Text>
             </View>
           </View>
-          <Text style={styles.addrText}>
-            {addr.house}, {addr.street}, {addr.city}, {addr.state} — {addr.postalCode}
-          </Text>
-          <Text style={styles.phoneText}>{addr.phone}</Text>
-          <View style={styles.noteBox}>
-            <Text style={styles.noteText}>White-glove discreet handoff to lobby concierge</Text>
-          </View>
-        </View>
+        ) : null}
 
         {/* Order Items */}
         <View style={styles.card}>
           <View style={styles.rowBetween}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flex: 1 }}>
               <ShoppingBag size={14} color={Colors.textSecondary} />
               <Text style={styles.cardLabel}>ORDER ITEMS ({cartTotals.itemCount} PIECES)</Text>
             </View>
-            <TouchableOpacity
-              onPress={() => {
-                animateLayout('ease');
-                setMinimizeItems(m => !m);
-              }}>
+            <TouchableOpacity onPress={() => setMinimizeItems(m => !m)}>
               <Text style={styles.changeLink}>{minimizeItems ? 'EXPAND ⌄' : 'MINIMIZE ^'}</Text>
             </TouchableOpacity>
           </View>
@@ -115,7 +139,7 @@ export const CheckoutScreen: React.FC<Props> = ({ navigation }) => {
           {!minimizeItems
             ? cartItems.map(item => (
                 <View key={item.id} style={styles.orderItemRow}>
-                  <Image source={item.product.image} style={styles.itemImg} resizeMode="cover" />
+                  <Image source={item.product.image} style={styles.itemImg} resizeMode="cover" fadeDuration={0} />
                   <View style={{ flex: 1 }}>
                     <Text style={styles.itemBrand}>{item.product.brand}</Text>
                     <Text style={styles.itemTitle}>{item.product.title}</Text>
@@ -154,7 +178,6 @@ export const CheckoutScreen: React.FC<Props> = ({ navigation }) => {
             <TouchableOpacity
               style={styles.applyPromoBtn}
               onPress={() => {
-                animateLayout('ease');
                 const res = applyPromoCode(passcodeInput);
                 setPromoMsg(res.ok ? null : res.message);
               }}>
@@ -167,7 +190,8 @@ export const CheckoutScreen: React.FC<Props> = ({ navigation }) => {
           {appliedPromoCode ? (
             <View style={styles.appliedBanner}>
               <Text style={styles.appliedText}>
-                ★ {appliedPromoCode} • ₹{cartTotals.promoDiscount} Private Client Courtesy Unlocked
+                ★ {appliedPromoCode} • ₹{cartTotals.promoDiscount}{' '}
+                {activeCoupon?.description || 'Private Client Courtesy Unlocked'}
               </Text>
               <TouchableOpacity onPress={() => applyPromoCode(null)}>
                 <X size={14} color={Colors.textSecondary} />
@@ -178,8 +202,8 @@ export const CheckoutScreen: React.FC<Props> = ({ navigation }) => {
 
         {/* Payment Method */}
         <View style={styles.card}>
-          <View style={[styles.rowBetween, { marginBottom: 12 }]}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+          <View style={[styles.rowBetweenWrap, { marginBottom: 12 }]}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flex: 1 }}>
               <CreditCard size={14} color={Colors.textSecondary} />
               <Text style={styles.cardLabel}>PAYMENT METHOD</Text>
             </View>
@@ -188,16 +212,13 @@ export const CheckoutScreen: React.FC<Props> = ({ navigation }) => {
 
           <TouchableOpacity
             style={[styles.payCard, payMethod === 'upi' && styles.payCardActive]}
-            onPress={() => {
-              animateLayout('ease');
-              setPayMethod('upi');
-            }}>
+            onPress={() => setPayMethod('upi')}>
             <View style={styles.rowBetween}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1, paddingRight: 8 }}>
                 <View style={[styles.radio, payMethod === 'upi' && styles.radioActive]}>
                   {payMethod === 'upi' ? <View style={styles.radioDot} /> : null}
                 </View>
-                <View>
+                <View style={{ flex: 1 }}>
                   <Text style={styles.payTitle}>UPI • Fast Autopay</Text>
                   <Text style={styles.paySub}>Google Pay, PhonePe, Paytm, Cred</Text>
                 </View>
@@ -207,23 +228,32 @@ export const CheckoutScreen: React.FC<Props> = ({ navigation }) => {
               </View>
             </View>
             {payMethod === 'upi' ? (
-              <View style={styles.vpaRow}>
+              <SmoothTransitionView transitionKey="upiInput" animateOnMount duration={160} style={styles.vpaRow}>
                 <TextInput
                   value={upiVpa}
                   onChangeText={t => {
                     setUpiVpa(t);
                     setUpiVerified(false);
+                    if (payError) setPayError(null);
                   }}
                   placeholder="name@okhdfc"
                   style={styles.vpaInput}
                 />
                 <TouchableOpacity
                   style={styles.verifyBtn}
-                  onPress={() => setUpiVerified(true)}>
+                  onPress={() => {
+                    if (upiVpa.trim().includes('@')) {
+                      setUpiVerified(true);
+                      setPayError(null);
+                    } else {
+                      setPayError('Enter a valid UPI ID (e.g. name@bank).');
+                    }
+                  }}>
                   <Text style={styles.verifyText}>{upiVerified ? 'VERIFIED ✓' : 'VERIFY'}</Text>
                 </TouchableOpacity>
-              </View>
+              </SmoothTransitionView>
             ) : null}
+            {payError ? <Text style={styles.promoErrorText}>{payError}</Text> : null}
           </TouchableOpacity>
 
           {[
@@ -234,10 +264,7 @@ export const CheckoutScreen: React.FC<Props> = ({ navigation }) => {
             <TouchableOpacity
               key={pm.id}
               style={[styles.payCard, payMethod === pm.id && styles.payCardActive]}
-              onPress={() => {
-                animateLayout('ease');
-                setPayMethod(pm.id);
-              }}>
+              onPress={() => setPayMethod(pm.id)}>
               <View style={styles.rowBetween}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1 }}>
                   <View style={[styles.radio, payMethod === pm.id && styles.radioActive]}>
@@ -267,10 +294,12 @@ export const CheckoutScreen: React.FC<Props> = ({ navigation }) => {
           </View>
           <View style={styles.sumRow}>
             <Text style={styles.sumLabel}>White-Glove Archival Valet</Text>
-            <Text style={styles.sumGold}>FREE</Text>
+            <Text style={styles.sumGold}>
+              {cartTotals.deliveryFee === 0 ? 'FREE' : `₹${cartTotals.deliveryFee}`}
+            </Text>
           </View>
           <View style={styles.sumRow}>
-            <Text style={styles.sumLabel}>Goods & Services Tax (18% Included)</Text>
+            <Text style={styles.sumLabel}>Goods & Services Tax (12% Included)</Text>
             <Text style={styles.sumVal}>₹0 (Included)</Text>
           </View>
           <View style={styles.divider} />
@@ -294,8 +323,13 @@ export const CheckoutScreen: React.FC<Props> = ({ navigation }) => {
         </View>
       </MobileFormView>
 
-      <View style={[styles.stickyFooter, { paddingBottom: Math.max(16, insets.bottom) }]}>
-        <View style={[styles.rowBetween, { marginBottom: 10 }]}>
+      <View
+        style={[
+          styles.stickyFooter,
+          { paddingBottom: Math.max(16, insets.bottom) },
+          contentMaxWidth ? { maxWidth: contentMaxWidth, width: '100%', alignSelf: 'center' } : null,
+        ]}>
+        <View style={[styles.rowBetweenWrap, { marginBottom: 10 }]}>
           <Text style={styles.grandTotal}>
             GRAND TOTAL: ₹{cartTotals.totalPayable.toLocaleString('en-IN')}
           </Text>
@@ -304,7 +338,7 @@ export const CheckoutScreen: React.FC<Props> = ({ navigation }) => {
           </TouchableOpacity>
         </View>
         <TouchableOpacity style={styles.completeBtn} onPress={handleCompleteOrder}>
-          <Text style={styles.completeText}>
+          <Text style={styles.completeText} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={1.1}>
             COMPLETE ORDER • ₹{cartTotals.totalPayable.toLocaleString('en-IN')} →
           </Text>
         </TouchableOpacity>
@@ -318,6 +352,7 @@ const styles = StyleSheet.create({
   scroll: { padding: 16, paddingBottom: 24 },
   stepText: { fontFamily: Fonts.sans, fontSize: 10, letterSpacing: 1, fontWeight: '700', color: Colors.gold },
   rowBetween: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  rowBetweenWrap: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
   heading: { fontFamily: Fonts.serif, fontSize: 24, color: Colors.textPrimary, marginTop: 4 },
   maisonEdit: { fontFamily: Fonts.sans, fontSize: 10, letterSpacing: 1, color: Colors.textMuted },
   progressBar: { flexDirection: 'row', gap: 6, marginVertical: 14 },

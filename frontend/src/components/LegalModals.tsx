@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Modal,
   ScrollView,
@@ -11,89 +11,153 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Check, X } from 'lucide-react-native';
 import { useApp } from '../context/AppContext';
 import { Colors, Fonts, Radii } from '../theme/tokens';
+import { useResponsive } from '../utils/responsive';
 import { AtelierWaveSeal } from './SvgDiagrams';
 
 export const LegalModals: React.FC = () => {
   const { activeLegalModal, setActiveLegalModal, signOut } = useApp();
   const [agreed, setAgreed] = useState(false);
+  const [returnToCharter, setReturnToCharter] = useState(false);
   const insets = useSafeAreaInsets();
+  const { height, isCompact } = useResponsive();
+
+  useEffect(() => {
+    if (activeLegalModal === 'none') {
+      setAgreed(false);
+      setReturnToCharter(false);
+    } else if (activeLegalModal === 'charterGate') {
+      setAgreed(false);
+    }
+  }, [activeLegalModal]);
 
   if (activeLegalModal === 'none') {
     return null;
   }
+
+  const closeDocModal = () => {
+    if (returnToCharter) {
+      setReturnToCharter(false);
+      setActiveLegalModal('charterGate');
+    } else {
+      setActiveLegalModal('none');
+    }
+  };
 
   if (activeLegalModal === 'charterGate') {
     return (
       <Modal
         visible
         transparent
+        statusBarTranslucent
         animationType="fade"
         onRequestClose={() => setActiveLegalModal('none')}>
         <View style={styles.backdrop}>
-          <View style={styles.centerCard}>
-            <Text style={styles.centerBrand}>SAINT ROMAN</Text>
-            <Text style={styles.centerSub}>HAUTE ATELIER</Text>
-            <View style={styles.sealWrap}>
-              <AtelierWaveSeal size={60} />
-            </View>
-            <Text style={styles.centerHeading}>Terms & Conditions</Text>
-            <View style={styles.versionPill}>
-              <Text style={styles.versionText}>EFFECTIVE 30 NOV 2026 • V2.4</Text>
-            </View>
-            <Text style={styles.centerBody}>
-              Our Terms & Conditions and Privacy Policy have recently been updated to enhance
-              privacy safeguards and client privilege.
-            </Text>
-
-            <View style={styles.linksRow}>
-              <TouchableOpacity onPress={() => setActiveLegalModal('terms')}>
-                <Text style={styles.linkLabel}>TERMS & CONDITIONS</Text>
-              </TouchableOpacity>
-              <Text style={styles.dot}>•</Text>
-              <TouchableOpacity onPress={() => setActiveLegalModal('privacy')}>
-                <Text style={styles.linkLabel}>PRIVACY POLICY</Text>
-              </TouchableOpacity>
-            </View>
-
-            <TouchableOpacity
-              style={styles.agreeBox}
-              onPress={() => setAgreed(prev => !prev)}
-              activeOpacity={0.8}>
-              <View style={[styles.checkbox, agreed && styles.checkboxChecked]}>
-                {agreed ? <Check size={13} color={Colors.white} strokeWidth={2.5} /> : null}
+          <ScrollView
+            showsVerticalScrollIndicator={false}
+            contentContainerStyle={[
+              styles.centerScroll,
+              {
+                paddingTop: Math.max(18, insets.top + 8),
+                paddingBottom: Math.max(18, insets.bottom + 8),
+                paddingLeft: Math.max(18, insets.left + 8),
+                paddingRight: Math.max(18, insets.right + 8),
+              },
+            ]}>
+            <View style={[styles.centerCard, isCompact && styles.centerCardCompact]}>
+              <Text style={styles.centerBrand} maxFontSizeMultiplier={1.15}>
+                SAINT ROMAN
+              </Text>
+              <Text style={styles.centerSub} maxFontSizeMultiplier={1.15}>
+                HAUTE ATELIER
+              </Text>
+              <View style={styles.sealWrap}>
+                <AtelierWaveSeal size={isCompact ? 50 : 60} />
               </View>
-              <Text style={styles.agreeText}>
-                I have read and agree to the updated Terms & Conditions and Privacy Charter.
+              <Text style={styles.centerHeading} maxFontSizeMultiplier={1.2}>
+                Terms & Conditions
               </Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              style={[styles.continueBtn, agreed && styles.continueBtnActive]}
-              onPress={() => {
-                if (agreed) {
-                  setActiveLegalModal('none');
-                }
-              }}
-              activeOpacity={0.85}>
-              <Text style={[styles.continueText, agreed && styles.continueTextActive]}>
-                CONTINUE →
+              <View style={styles.versionPill}>
+                <Text style={styles.versionText} maxFontSizeMultiplier={1.15}>
+                  EFFECTIVE 30 NOV 2026 • V2.4
+                </Text>
+              </View>
+              <Text style={styles.centerBody} maxFontSizeMultiplier={1.25}>
+                Our Terms & Conditions and Privacy Policy have recently been updated to enhance
+                privacy safeguards and client privilege.
               </Text>
-            </TouchableOpacity>
 
-            <View style={styles.footerLinks}>
+              <View style={styles.linksRow}>
+                <TouchableOpacity
+                  onPress={() => {
+                    setReturnToCharter(true);
+                    setActiveLegalModal('terms');
+                  }}>
+                  <Text style={styles.linkLabel} maxFontSizeMultiplier={1.15}>
+                    TERMS & CONDITIONS
+                  </Text>
+                </TouchableOpacity>
+                <Text style={styles.dot}>•</Text>
+                <TouchableOpacity
+                  onPress={() => {
+                    setReturnToCharter(true);
+                    setActiveLegalModal('privacy');
+                  }}>
+                  <Text style={styles.linkLabel} maxFontSizeMultiplier={1.15}>
+                    PRIVACY POLICY
+                  </Text>
+                </TouchableOpacity>
+              </View>
+
               <TouchableOpacity
+                style={styles.agreeBox}
+                onPress={() => setAgreed(prev => !prev)}
+                activeOpacity={0.8}>
+                <View style={[styles.checkbox, agreed && styles.checkboxChecked]}>
+                  {agreed ? <Check size={13} color={Colors.white} strokeWidth={2.5} /> : null}
+                </View>
+                <Text style={styles.agreeText} maxFontSizeMultiplier={1.2}>
+                  I have read and agree to the updated Terms & Conditions and Privacy Charter.
+                </Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                style={[styles.continueBtn, agreed && styles.continueBtnActive]}
                 onPress={() => {
-                  setActiveLegalModal('none');
-                  signOut();
-                }}>
-                <Text style={styles.footerAction}>DECLINE & SIGN OUT</Text>
+                  if (agreed) {
+                    setActiveLegalModal('none');
+                  }
+                }}
+                activeOpacity={0.85}>
+                <Text
+                  style={[styles.continueText, agreed && styles.continueTextActive]}
+                  maxFontSizeMultiplier={1.15}>
+                  CONTINUE →
+                </Text>
               </TouchableOpacity>
-              <Text style={styles.dot}>•</Text>
-              <TouchableOpacity onPress={() => setActiveLegalModal('terms')}>
-                <Text style={styles.footerAction}>REVIEW CHARTER</Text>
-              </TouchableOpacity>
+
+              <View style={styles.footerLinks}>
+                <TouchableOpacity
+                  onPress={() => {
+                    setActiveLegalModal('none');
+                    signOut();
+                  }}>
+                  <Text style={styles.footerAction} maxFontSizeMultiplier={1.15}>
+                    DECLINE & SIGN OUT
+                  </Text>
+                </TouchableOpacity>
+                <Text style={styles.dot}>•</Text>
+                <TouchableOpacity
+                  onPress={() => {
+                    setReturnToCharter(true);
+                    setActiveLegalModal('terms');
+                  }}>
+                  <Text style={styles.footerAction} maxFontSizeMultiplier={1.15}>
+                    REVIEW CHARTER
+                  </Text>
+                </TouchableOpacity>
+              </View>
             </View>
-          </View>
+          </ScrollView>
         </View>
       </Modal>
     );
@@ -105,20 +169,35 @@ export const LegalModals: React.FC = () => {
     <Modal
       visible
       transparent
+      statusBarTranslucent
       animationType="slide"
-      onRequestClose={() => setActiveLegalModal('none')}>
-      <View style={styles.sheetBackdrop}>
-        <View style={[styles.sheetCard, { paddingBottom: Math.max(22, insets.bottom + 12) }]}>
+      onRequestClose={closeDocModal}>
+      <View
+        style={[
+          styles.sheetBackdrop,
+          {
+            paddingLeft: insets.left,
+            paddingRight: insets.right,
+          },
+        ]}>
+        <View
+          style={[
+            styles.sheetCard,
+            {
+              maxHeight: Math.min(Math.round(height * 0.84), Math.max(240, height - Math.max(insets.top, 20) - 12)),
+              paddingBottom: Math.max(22, insets.bottom + 12),
+            },
+          ]}>
           <View style={styles.sheetHeader}>
-            <View>
-              <Text style={styles.sheetEyebrow}>SAINT ROMAN HAUTE ATELIER</Text>
-              <Text style={styles.sheetTitle}>
+            <View style={styles.sheetTitleWrap}>
+              <Text style={styles.sheetEyebrow} maxFontSizeMultiplier={1.15}>
+                SAINT ROMAN HAUTE ATELIER
+              </Text>
+              <Text style={styles.sheetTitle} maxFontSizeMultiplier={1.2}>
                 {isPrivacy ? 'Privacy Policy' : 'Terms & Conditions'}
               </Text>
             </View>
-            <TouchableOpacity
-              style={styles.closeCircle}
-              onPress={() => setActiveLegalModal('none')}>
+            <TouchableOpacity style={styles.closeCircle} onPress={closeDocModal} hitSlop={8}>
               <X size={18} color={Colors.textPrimary} />
             </TouchableOpacity>
           </View>
@@ -144,10 +223,10 @@ export const LegalModals: React.FC = () => {
             </Text>
           </ScrollView>
 
-          <TouchableOpacity
-            style={styles.closeDocBtn}
-            onPress={() => setActiveLegalModal('none')}>
-            <Text style={styles.closeDocText}>CLOSE DOCUMENT</Text>
+          <TouchableOpacity style={styles.closeDocBtn} onPress={closeDocModal}>
+            <Text style={styles.closeDocText} maxFontSizeMultiplier={1.15}>
+              {returnToCharter ? 'BACK TO CHARTER' : 'CLOSE DOCUMENT'}
+            </Text>
           </TouchableOpacity>
         </View>
       </View>
@@ -159,9 +238,12 @@ const styles = StyleSheet.create({
   backdrop: {
     flex: 1,
     backgroundColor: 'rgba(20, 18, 15, 0.72)',
+  },
+  centerScroll: {
+    flexGrow: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    padding: 20,
+    padding: 18,
   },
   centerCard: {
     width: '100%',
@@ -171,8 +253,11 @@ const styles = StyleSheet.create({
     padding: 24,
     alignItems: 'center',
   },
+  centerCardCompact: {
+    padding: 18,
+  },
   sealWrap: {
-    marginVertical: 14,
+    marginVertical: 12,
   },
   centerBrand: {
     fontFamily: Fonts.serif,
@@ -217,6 +302,8 @@ const styles = StyleSheet.create({
   },
   linksRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'center',
     alignItems: 'center',
     gap: 10,
     marginBottom: 18,
@@ -239,6 +326,7 @@ const styles = StyleSheet.create({
     padding: 12,
     gap: 10,
     marginBottom: 16,
+    width: '100%',
   },
   checkbox: {
     width: 20,
@@ -285,6 +373,8 @@ const styles = StyleSheet.create({
   },
   footerLinks: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'center',
     alignItems: 'center',
     gap: 10,
   },
@@ -299,19 +389,25 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: 'rgba(18, 16, 13, 0.72)',
     justifyContent: 'flex-end',
+    alignItems: 'center',
   },
   sheetCard: {
+    width: '100%',
+    maxWidth: 640,
     backgroundColor: Colors.white,
     borderTopLeftRadius: 26,
     borderTopRightRadius: 26,
     padding: 22,
-    maxHeight: '78%',
   },
   sheetHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'flex-start',
     marginBottom: 16,
+    gap: 12,
+  },
+  sheetTitleWrap: {
+    flex: 1,
   },
   sheetEyebrow: {
     fontFamily: Fonts.sans,

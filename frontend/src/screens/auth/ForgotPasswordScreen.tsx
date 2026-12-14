@@ -1,30 +1,47 @@
 import React, { useState } from 'react';
 import { StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { ChevronLeft, Lock, Mail, RotateCcw, User } from 'lucide-react-native';
+import { ChevronLeft, Lock, Mail, RotateCcw } from 'lucide-react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { MobileFormView } from '../../components/MobileFormView';
 import { Colors, Fonts, Radii } from '../../theme/tokens';
 import { RootStackParamList } from '../../types';
+import { SmoothTransitionView } from '../../utils/motion';
+import { useResponsive } from '../../utils/responsive';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'ForgotPassword'>;
 
 export const ForgotPasswordScreen: React.FC<Props> = ({ navigation }) => {
+  const { formMaxWidth, horizontalPadding } = useResponsive();
   const [email, setEmail] = useState('');
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const isEmailValid = email.trim().includes('@') && email.trim().includes('.');
+
+  const handleSend = () => {
+    if (!isEmailValid) {
+      setErrorMsg('Please enter a valid registered email address.');
+      return;
+    }
+    setErrorMsg(null);
+    navigation.navigate('PasswordResetSent', { email: email.trim() });
+  };
 
   return (
-    <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
+    <SafeAreaView style={styles.safe} edges={['top', 'bottom', 'left', 'right']}>
       <View style={styles.topBar}>
         <TouchableOpacity onPress={() => navigation.goBack()} hitSlop={8}>
           <ChevronLeft size={22} color={Colors.textPrimary} />
         </TouchableOpacity>
-        <Text style={styles.headerTitle}>NO ISSUES</Text>
-        <View style={styles.accountBadge}>
-          <User size={15} color={Colors.white} />
-        </View>
+        <Text style={styles.headerTitle} numberOfLines={1} maxFontSizeMultiplier={1.15}>RECOVERY</Text>
+        <View style={styles.topSpacer} />
       </View>
 
-      <MobileFormView contentContainerStyle={styles.body}>
+      <MobileFormView
+        contentContainerStyle={[
+          styles.body,
+          { paddingHorizontal: Math.max(horizontalPadding, 18) },
+          formMaxWidth ? { maxWidth: formMaxWidth, width: '100%', alignSelf: 'center' } : null,
+        ]}>
         <View style={styles.center}>
           <View style={styles.iconCircle}>
             <RotateCcw size={22} color={Colors.gold} />
@@ -36,39 +53,52 @@ export const ForgotPasswordScreen: React.FC<Props> = ({ navigation }) => {
           </Text>
         </View>
 
+        {errorMsg ? (
+          <SmoothTransitionView transitionKey={errorMsg} animateOnMount duration={180} style={styles.errorBanner}>
+            <Text style={styles.errorText}>{errorMsg}</Text>
+          </SmoothTransitionView>
+        ) : null}
+
         <Text style={styles.label}>EMAIL ADDRESS</Text>
         <View style={styles.inputRow}>
           <Mail size={16} color={Colors.gold} />
           <TextInput
             value={email}
-            onChangeText={setEmail}
+            onChangeText={t => {
+              setEmail(t);
+              if (errorMsg) setErrorMsg(null);
+            }}
             placeholder="e.g. client@ellora-atelier.com"
             placeholderTextColor={Colors.textMuted}
             style={styles.input}
             autoCapitalize="none"
             keyboardType="email-address"
             returnKeyType="done"
-            onSubmitEditing={() => navigation.navigate('PasswordResetSent', { email })}
+            onSubmitEditing={handleSend}
           />
         </View>
 
         <TouchableOpacity
-          style={[styles.sendBtn, email.includes('@') && styles.sendBtnActive]}
-          onPress={() => navigation.navigate('PasswordResetSent', { email })}
+          style={[styles.sendBtn, isEmailValid && styles.sendBtnActive]}
+          onPress={handleSend}
           activeOpacity={0.85}>
-          <Text style={[styles.sendText, email.includes('@') && styles.sendTextActive]}>
+          <Text
+            style={[styles.sendText, isEmailValid && styles.sendTextActive]}
+            maxFontSizeMultiplier={1.15}>
             SEND RESET LINK →
           </Text>
         </TouchableOpacity>
 
         <TouchableOpacity style={styles.backLoginBtn} onPress={() => navigation.navigate('SignIn')}>
-          <Text style={styles.backLoginText}>← BACK TO LOGIN</Text>
+          <Text style={styles.backLoginText} maxFontSizeMultiplier={1.15}>← BACK TO LOGIN</Text>
         </TouchableOpacity>
 
         <View style={styles.bottomSection}>
           <View style={styles.tlsPill}>
             <Lock size={12} color={Colors.textSecondary} />
-            <Text style={styles.tlsText}>256-BIT MAISON TLS ENCRYPTION</Text>
+            <Text style={styles.tlsText} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={1.1}>
+              256-BIT MAISON TLS ENCRYPTION
+            </Text>
           </View>
           <Text style={styles.assistText}>
             Need assistance?{' '}
@@ -87,21 +117,17 @@ export const ForgotPasswordScreen: React.FC<Props> = ({ navigation }) => {
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: Colors.bg },
   topBar: {
+    height: 54,
+    backgroundColor: Colors.bg,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: 18,
-    paddingVertical: 12,
+    paddingHorizontal: 16,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: Colors.border,
   },
-  headerTitle: { fontFamily: Fonts.serif, fontSize: 16, letterSpacing: 1, color: Colors.textPrimary },
-  accountBadge: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    backgroundColor: Colors.obsidian,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
+  headerTitle: { fontFamily: Fonts.serif, fontSize: 15, letterSpacing: 1.2, color: Colors.textPrimary },
+  topSpacer: { width: 28 },
   body: { flexGrow: 1, paddingHorizontal: 22, paddingTop: 28 },
   center: { alignItems: 'center', marginBottom: 28 },
   iconCircle: {
@@ -190,8 +216,23 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 7,
     borderRadius: Radii.pill,
+    maxWidth: '100%',
   },
-  tlsText: { fontFamily: Fonts.sans, fontSize: 10, letterSpacing: 1, color: Colors.textSecondary },
-  assistText: { fontFamily: Fonts.sans, fontSize: 12.5, color: Colors.textSecondary },
+  tlsText: { fontFamily: Fonts.sans, fontSize: 10, letterSpacing: 1, color: Colors.textSecondary, flexShrink: 1 },
+  assistText: { fontFamily: Fonts.sans, fontSize: 12.5, color: Colors.textSecondary, textAlign: 'center' },
   assistLink: { color: Colors.textPrimary, textDecorationLine: 'underline', fontWeight: '600' },
+  errorBanner: {
+    backgroundColor: Colors.dangerBg,
+    borderRadius: Radii.md,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    marginBottom: 14,
+  },
+  errorText: {
+    fontFamily: Fonts.sans,
+    fontSize: 12,
+    color: Colors.danger,
+    fontWeight: '600',
+    textAlign: 'center',
+  },
 });

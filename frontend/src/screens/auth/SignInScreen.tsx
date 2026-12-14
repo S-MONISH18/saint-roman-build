@@ -15,18 +15,35 @@ import { MobileFormView } from '../../components/MobileFormView';
 import { useApp } from '../../context/AppContext';
 import { Colors, Fonts, Radii } from '../../theme/tokens';
 import { RootStackParamList } from '../../types';
+import { SmoothTransitionView } from '../../utils/motion';
+import { useResponsive } from '../../utils/responsive';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'SignIn'>;
 
 export const SignInScreen: React.FC<Props> = ({ navigation }) => {
   const { signIn, continueAsGuest, setActiveLegalModal } = useApp();
+  const { formMaxWidth, getScaledHeight, horizontalPadding } = useResponsive();
   const [email, setEmail] = useState('curator@ellora-atelier.com');
   const [password, setPassword] = useState('••••••••••••');
   const [showPassword, setShowPassword] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const passwordRef = useRef<React.ComponentRef<typeof TextInput>>(null);
 
+  const heroHeight = getScaledHeight(192, 0.34);
+
   const handleSignIn = () => {
+    if (!email.trim() || !password.trim()) {
+      setErrorMsg('Please enter both your email/mobile and password.');
+      return;
+    }
+    setErrorMsg(null);
     signIn(email);
+    navigation.reset({ index: 0, routes: [{ name: 'MainTabs' }] });
+  };
+
+  const handleSocialSignIn = () => {
+    setErrorMsg(null);
+    signIn(email.trim() || 'curator@ellora-atelier.com');
     navigation.reset({ index: 0, routes: [{ name: 'MainTabs' }] });
   };
 
@@ -36,37 +53,51 @@ export const SignInScreen: React.FC<Props> = ({ navigation }) => {
   };
 
   return (
-    <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
-      <MobileFormView contentContainerStyle={styles.scroll}>
+    <SafeAreaView style={styles.safe} edges={['top', 'bottom', 'left', 'right']}>
+      <MobileFormView
+        contentContainerStyle={[
+          styles.scroll,
+          { paddingHorizontal: Math.max(horizontalPadding, 16) },
+          formMaxWidth ? { maxWidth: formMaxWidth, width: '100%', alignSelf: 'center' } : null,
+        ]}>
         <View style={styles.topBar}>
           <TouchableOpacity onPress={handleGuest} hitSlop={8}>
             <X size={21} color={Colors.textPrimary} strokeWidth={1.7} />
           </TouchableOpacity>
           <View style={styles.brandCenter}>
-            <Image source={Images.srLogoSmall} style={styles.logo} resizeMode="contain" />
+            <Image source={Images.srLogoSmall} style={styles.logo} resizeMode="contain" fadeDuration={0} />
             <View>
-              <Text style={styles.brandTitle}>SAINT ROMAN</Text>
-              <Text style={styles.brandSub}>PARIS</Text>
+              <Text style={styles.brandTitle} maxFontSizeMultiplier={1.15}>SAINT ROMAN</Text>
+              <Text style={styles.brandSub} maxFontSizeMultiplier={1.15}>PARIS</Text>
             </View>
           </View>
           <View style={{ width: 21 }} />
         </View>
 
-        <View style={styles.heroWrap}>
-          <Image source={Images.signinHero} style={styles.heroImg} resizeMode="cover" />
+        <View style={[styles.heroWrap, { height: heroHeight }]}>
+          <Image source={Images.signinHero} style={styles.heroImg} resizeMode="cover" fadeDuration={0} />
           <View style={styles.insetThumbWrap}>
-            <Image source={Images.storySilk} style={styles.insetThumb} resizeMode="cover" />
+            <Image source={Images.storySilk} style={styles.insetThumb} resizeMode="cover" fadeDuration={0} />
           </View>
         </View>
 
-        <Text style={styles.heading}>Welcome Back</Text>
-        <Text style={styles.subtitle}>Sign in to discover your style.</Text>
+        <Text style={styles.heading} maxFontSizeMultiplier={1.2}>Welcome Back</Text>
+        <Text style={styles.subtitle} maxFontSizeMultiplier={1.2}>Sign in to discover your style.</Text>
+
+        {errorMsg ? (
+          <SmoothTransitionView transitionKey={errorMsg} animateOnMount duration={180} style={styles.errorBanner}>
+            <Text style={styles.errorText}>{errorMsg}</Text>
+          </SmoothTransitionView>
+        ) : null}
 
         <Text style={styles.label}>EMAIL OR MOBILE NUMBER</Text>
         <View style={styles.inputBox}>
           <TextInput
             value={email}
-            onChangeText={setEmail}
+            onChangeText={t => {
+              setEmail(t);
+              if (errorMsg) setErrorMsg(null);
+            }}
             placeholder="curator@ellora-atelier.com"
             placeholderTextColor={Colors.textMuted}
             style={styles.input}
@@ -81,14 +112,17 @@ export const SignInScreen: React.FC<Props> = ({ navigation }) => {
         <View style={styles.passwordLabelRow}>
           <Text style={styles.label}>PASSWORD</Text>
           <TouchableOpacity onPress={() => navigation.navigate('ForgotPassword')}>
-            <Text style={styles.forgotLink}>Forgot Password?</Text>
+            <Text style={styles.forgotLink} maxFontSizeMultiplier={1.15}>Forgot Password?</Text>
           </TouchableOpacity>
         </View>
         <View style={styles.inputBox}>
           <TextInput
             ref={passwordRef}
             value={password}
-            onChangeText={setPassword}
+            onChangeText={t => {
+              setPassword(t);
+              if (errorMsg) setErrorMsg(null);
+            }}
             secureTextEntry={!showPassword}
             placeholder="Password"
             placeholderTextColor={Colors.textMuted}
@@ -106,23 +140,23 @@ export const SignInScreen: React.FC<Props> = ({ navigation }) => {
         </View>
 
         <TouchableOpacity style={styles.primaryBtn} onPress={handleSignIn} activeOpacity={0.88}>
-          <Text style={styles.primaryBtnText}>SIGN IN TO MAISON →</Text>
+          <Text style={styles.primaryBtnText} maxFontSizeMultiplier={1.15}>SIGN IN TO MAISON →</Text>
         </TouchableOpacity>
 
         <View style={styles.dividerRow}>
           <View style={styles.dividerLine} />
-          <Text style={styles.dividerText}>OR CONTINUE WITH</Text>
+          <Text style={styles.dividerText} maxFontSizeMultiplier={1.15}>OR CONTINUE WITH</Text>
           <View style={styles.dividerLine} />
         </View>
 
         <View style={styles.socialRow}>
-          <TouchableOpacity style={styles.socialBtn} onPress={handleSignIn}>
+          <TouchableOpacity style={styles.socialBtn} onPress={handleSocialSignIn}>
             <Text style={styles.appleGlyph}></Text>
-            <Text style={styles.socialLabel}>APPLE</Text>
+            <Text style={styles.socialLabel} maxFontSizeMultiplier={1.15}>APPLE</Text>
           </TouchableOpacity>
-          <TouchableOpacity style={styles.socialBtn} onPress={handleSignIn}>
+          <TouchableOpacity style={styles.socialBtn} onPress={handleSocialSignIn}>
             <Text style={styles.googleGlyph}>G</Text>
-            <Text style={styles.socialLabel}>GOOGLE</Text>
+            <Text style={styles.socialLabel} maxFontSizeMultiplier={1.15}>GOOGLE</Text>
           </TouchableOpacity>
         </View>
 
@@ -167,10 +201,11 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingVertical: 12,
+    minHeight: 50,
+    paddingVertical: 8,
   },
   brandCenter: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  logo: { width: 26, height: 26 },
+  logo: { width: 30, height: 30 },
   brandTitle: { fontFamily: Fonts.serif, fontSize: 15, letterSpacing: 1.4, color: Colors.gold },
   brandSub: { fontFamily: Fonts.sans, fontSize: 8.5, letterSpacing: 2.2, color: Colors.gold },
   heroWrap: {
@@ -218,8 +253,10 @@ const styles = StyleSheet.create({
   },
   passwordLabelRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     justifyContent: 'space-between',
     alignItems: 'center',
+    gap: 8,
     marginTop: 14,
   },
   forgotLink: {
@@ -298,9 +335,10 @@ const styles = StyleSheet.create({
   },
   signupRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     justifyContent: 'center',
     alignItems: 'center',
-    gap: 16,
+    gap: 10,
     marginTop: 20,
     marginBottom: 18,
   },
@@ -340,6 +378,7 @@ const styles = StyleSheet.create({
   },
   legalFooter: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     justifyContent: 'center',
     alignItems: 'center',
     gap: 10,
@@ -347,4 +386,18 @@ const styles = StyleSheet.create({
   },
   legalLink: { fontFamily: Fonts.sans, fontSize: 10, letterSpacing: 1, color: Colors.textSecondary },
   legalDot: { color: Colors.borderStrong },
+  errorBanner: {
+    backgroundColor: Colors.dangerBg,
+    borderRadius: Radii.md,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    marginBottom: 14,
+  },
+  errorText: {
+    fontFamily: Fonts.sans,
+    fontSize: 12,
+    color: Colors.danger,
+    fontWeight: '600',
+    textAlign: 'center',
+  },
 });

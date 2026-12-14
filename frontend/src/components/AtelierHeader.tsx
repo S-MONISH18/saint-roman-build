@@ -16,6 +16,7 @@ import { useHeaderBadges } from '../context/AppContext';
 import { Colors, Fonts } from '../theme/tokens';
 import { RootStackParamList } from '../types';
 import { navigateToTab } from '../utils/navigation';
+import { useResponsive } from '../utils/responsive';
 
 interface AtelierHeaderProps {
   variant?: 'brand' | 'back' | 'minimal' | 'close';
@@ -42,6 +43,8 @@ const AtelierHeaderComponent: React.FC<AtelierHeaderProps> = ({
 }) => {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const { itemCount, unreadCount } = useHeaderBadges();
+  const { horizontalPadding } = useResponsive();
+  const headerPaddingH = Math.max(12, Math.min(24, horizontalPadding));
 
   const handleBack = () => {
     if (onBackPress) {
@@ -55,13 +58,19 @@ const AtelierHeaderComponent: React.FC<AtelierHeaderProps> = ({
 
   if (variant === 'minimal') {
     return (
-      <View style={styles.minimalContainer}>
-        <TouchableOpacity onPress={handleBack} style={styles.minimalBackBtn}>
-          <Text style={styles.minimalBackText}>Back</Text>
+      <View style={[styles.minimalContainer, { paddingHorizontal: headerPaddingH }]}>
+        <TouchableOpacity onPress={handleBack} style={styles.minimalBackBtn} hitSlop={8}>
+          <Text style={styles.minimalBackText} maxFontSizeMultiplier={1.15}>Back</Text>
         </TouchableOpacity>
         <View style={styles.minimalCenter}>
-          <Text style={styles.minimalBrand}>SAINT ROMAN</Text>
-          {subtitle ? <Text style={styles.minimalSub}>{subtitle}</Text> : null}
+          <Text style={styles.minimalBrand} numberOfLines={1} maxFontSizeMultiplier={1.15}>
+            SAINT ROMAN
+          </Text>
+          {subtitle ? (
+            <Text style={styles.minimalSub} numberOfLines={1} maxFontSizeMultiplier={1.15}>
+              {subtitle}
+            </Text>
+          ) : null}
         </View>
         <View style={styles.minimalRightPlaceholder} />
       </View>
@@ -69,7 +78,7 @@ const AtelierHeaderComponent: React.FC<AtelierHeaderProps> = ({
   }
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, { paddingHorizontal: headerPaddingH }]}>
       <View style={styles.leftRow}>
         {variant === 'brand' ? (
           <TouchableOpacity
@@ -111,8 +120,10 @@ const AtelierHeaderComponent: React.FC<AtelierHeaderProps> = ({
       </View>
 
       {variant !== 'brand' && !title && subtitle ? (
-        <View style={styles.centerAbsolute}>
-          <Text style={styles.centerBrand}>{subtitle}</Text>
+        <View style={styles.centerAbsolute} pointerEvents="none">
+          <Text style={styles.centerBrand} numberOfLines={1} maxFontSizeMultiplier={1.15}>
+            {subtitle}
+          </Text>
         </View>
       ) : null}
 
@@ -189,15 +200,17 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     flex: 1,
+    paddingRight: 8,
   },
   brandLockup: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
+    flexShrink: 1,
   },
   logoMark: {
-    width: 28,
-    height: 28,
+    width: 32,
+    height: 32,
   },
   brandTitle: {
     fontFamily: Fonts.serif,
@@ -216,6 +229,7 @@ const styles = StyleSheet.create({
   titleBlock: {
     marginLeft: 8,
     flex: 1,
+    paddingRight: 8,
   },
   titleEyebrow: {
     fontFamily: Fonts.sans,
@@ -231,8 +245,8 @@ const styles = StyleSheet.create({
   },
   centerAbsolute: {
     position: 'absolute',
-    left: 60,
-    right: 60,
+    left: 88,
+    right: 88,
     alignItems: 'center',
   },
   centerBrand: {
@@ -306,7 +320,9 @@ const styles = StyleSheet.create({
     color: Colors.textPrimary,
   },
   minimalCenter: {
+    flex: 1,
     alignItems: 'center',
+    paddingHorizontal: 8,
   },
   minimalBrand: {
     fontFamily: Fonts.serif,

@@ -10,6 +10,7 @@ import { SegmentTabs } from '../../components/SegmentTabs';
 import { useApp } from '../../context/AppContext';
 import { Colors, Fonts, Radii } from '../../theme/tokens';
 import { DepartmentTab, RootStackParamList } from '../../types';
+import { navigateToDepartment } from '../../utils/navigation';
 import { useResponsive } from '../../utils/responsive';
 
 const DEPT_CIRCLES = [
@@ -32,14 +33,17 @@ export const WomenCollectionScreen: React.FC<WomenCollectionProps> = ({
 }) => {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const { products } = useApp();
-  const { getHeroHeight, getGridItemWidth, getSliderCardWidth } = useResponsive();
+  const { getHeroHeight, getScaledHeight, getGridItemWidth, getSliderCardWidth, contentMaxWidth } = useResponsive();
 
   const loved = products.filter(p =>
     ['bare-essentials-bra', 'savannah-plunge-bra', 'champagne-mulberry-slip'].includes(p.id),
   );
 
   const heroHeight = getHeroHeight(416);
-  const seasonBoxWidth = getGridItemWidth(32, 10, 2);
+  const wideHeight = getScaledHeight(196, 0.34);
+  const halfHeight = getScaledHeight(165, 0.3);
+  const halfTallHeight = getScaledHeight(210, 0.34);
+  const seasonBoxWidth = getGridItemWidth(32, 10);
   const sliderWidth = getSliderCardWidth(182);
 
   const handleSegment = (tab: DepartmentTab) => {
@@ -47,14 +51,16 @@ export const WomenCollectionScreen: React.FC<WomenCollectionProps> = ({
       onSegmentSelect(tab);
       return;
     }
-    if (tab === 'OFFER') navigation.replace('OfferScreen');
-    else if (tab === 'NEW IN') navigation.replace('NewInScreen');
-    else if (tab === 'MEN') navigation.replace('MenCollection');
-    else if (tab === 'KIDS') navigation.replace('KidsCollection');
+    navigateToDepartment(navigation, tab);
   };
 
   const content = (
-    <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scroll}>
+    <ScrollView
+      showsVerticalScrollIndicator={false}
+      contentContainerStyle={[
+        styles.scroll,
+        contentMaxWidth ? { maxWidth: contentMaxWidth, width: '100%', alignSelf: 'center' } : null,
+      ]}>
         <TouchableOpacity
           activeOpacity={0.92}
           style={[styles.heroWrap, { height: heroHeight }]}
@@ -79,8 +85,8 @@ export const WomenCollectionScreen: React.FC<WomenCollectionProps> = ({
               <View style={styles.circleBorder}>
                 <Image source={d.img} style={styles.circleImg} resizeMode="cover" fadeDuration={0} />
               </View>
-              <Text style={styles.circleLabel}>{d.label}</Text>
-              <Text style={styles.circleSub}>{d.sub}</Text>
+              <Text style={styles.circleLabel} numberOfLines={1} maxFontSizeMultiplier={1.1}>{d.label}</Text>
+              <Text style={styles.circleSub} numberOfLines={1} maxFontSizeMultiplier={1.1}>{d.sub}</Text>
             </TouchableOpacity>
           ))}
         </ScrollView>
@@ -88,7 +94,7 @@ export const WomenCollectionScreen: React.FC<WomenCollectionProps> = ({
         {/* Explore Your World Portfolio */}
         <View style={styles.pad}>
           <View style={styles.rowBetween}>
-            <View>
+            <View style={styles.flexOnePad}>
               <Text style={styles.eyebrow}>CURATED PORTFOLIO</Text>
               <Text style={styles.secHeading}>Explore Your World</Text>
             </View>
@@ -97,7 +103,7 @@ export const WomenCollectionScreen: React.FC<WomenCollectionProps> = ({
           <Text style={styles.secSub}>Discover pieces designed around the contours of your everyday life.</Text>
 
           <TouchableOpacity
-            style={styles.wideCat}
+            style={[styles.wideCat, { height: wideHeight }]}
             onPress={() => navigation.navigate('CategoryListing', { category: 'bras', title: 'Bras' })}>
             <Image source={Images.womenCatBras} style={styles.wideImg} resizeMode="cover" fadeDuration={0} />
           </TouchableOpacity>
@@ -106,17 +112,17 @@ export const WomenCollectionScreen: React.FC<WomenCollectionProps> = ({
             <TouchableOpacity
               style={styles.halfCat}
               onPress={() => navigation.navigate('CategoryListing', { category: 'panties', title: 'Panties' })}>
-              <Image source={Images.womenCatPanties} style={styles.halfImg} resizeMode="cover" fadeDuration={0} />
+              <Image source={Images.womenCatPanties} style={[styles.halfImg, { height: halfHeight }]} resizeMode="cover" fadeDuration={0} />
             </TouchableOpacity>
             <TouchableOpacity
               style={styles.halfCat}
               onPress={() => navigation.navigate('CategoryListing', { category: 'panties', title: 'Shapewear' })}>
-              <Image source={Images.womenCatShapewear} style={styles.halfImg} resizeMode="cover" fadeDuration={0} />
+              <Image source={Images.womenCatShapewear} style={[styles.halfImg, { height: halfHeight }]} resizeMode="cover" fadeDuration={0} />
             </TouchableOpacity>
           </View>
 
           <TouchableOpacity
-            style={styles.wideCat}
+            style={[styles.wideCat, { height: wideHeight }]}
             onPress={() =>
               navigation.navigate('CategoryListing', { category: 'nightwear', title: 'Silk Slip Dresses' })
             }>
@@ -129,14 +135,14 @@ export const WomenCollectionScreen: React.FC<WomenCollectionProps> = ({
               onPress={() =>
                 navigation.navigate('CategoryListing', { category: 'nightwear', title: 'Nightwear' })
               }>
-              <Image source={Images.womenCatNightwear} style={styles.halfImgTall} resizeMode="cover" fadeDuration={0} />
+              <Image source={Images.womenCatNightwear} style={[styles.halfImgTall, { height: halfTallHeight }]} resizeMode="cover" fadeDuration={0} />
             </TouchableOpacity>
             <TouchableOpacity
               style={styles.halfCat}
               onPress={() =>
                 navigation.navigate('CategoryListing', { category: 'nightwear', title: 'Loungewear' })
               }>
-              <Image source={Images.womenCatLoungewear} style={styles.halfImgTall} resizeMode="cover" fadeDuration={0} />
+              <Image source={Images.womenCatLoungewear} style={[styles.halfImgTall, { height: halfTallHeight }]} resizeMode="cover" fadeDuration={0} />
             </TouchableOpacity>
           </View>
 
@@ -146,14 +152,14 @@ export const WomenCollectionScreen: React.FC<WomenCollectionProps> = ({
               onPress={() =>
                 navigation.navigate('CategoryListing', { category: 'bras', title: 'Activewear' })
               }>
-              <Image source={Images.womenCatActivewear} style={styles.halfImgTall} resizeMode="cover" fadeDuration={0} />
+              <Image source={Images.womenCatActivewear} style={[styles.halfImgTall, { height: halfTallHeight }]} resizeMode="cover" fadeDuration={0} />
             </TouchableOpacity>
             <TouchableOpacity
               style={styles.halfCat}
               onPress={() =>
                 navigation.navigate('CategoryListing', { category: 'nightwear', title: 'Slips' })
               }>
-              <Image source={Images.womenCatSlips} style={styles.halfImgTall} resizeMode="cover" fadeDuration={0} />
+              <Image source={Images.womenCatSlips} style={[styles.halfImgTall, { height: halfTallHeight }]} resizeMode="cover" fadeDuration={0} />
             </TouchableOpacity>
           </View>
 
@@ -162,15 +168,21 @@ export const WomenCollectionScreen: React.FC<WomenCollectionProps> = ({
           <Text style={styles.secHeading}>Made For Every Season</Text>
           <View style={styles.seasonGrid}>
             {[
-              { tag: 'SUMMER', name: 'Air-Touch Cotton', desc: 'Featherweight 60s count pure cotton' },
-              { tag: 'WINTER', name: 'Cashmere-Modal', desc: 'Ultra-soft ribbed insulating base layers' },
-              { tag: 'SOIRÉE', name: 'Silk & Chantilly', desc: 'French heritage lace and bias-cut satin' },
-              { tag: 'ALWAYS', name: 'Zero-Feel Micro', desc: 'Bonded seamless hems with zero chafing' },
+              { tag: 'SUMMER', name: 'Air-Touch Cotton', desc: 'Featherweight 60s count pure cotton', fabric: 'Featherlight Micro-Modal' },
+              { tag: 'WINTER', name: 'Cashmere-Modal', desc: 'Ultra-soft ribbed insulating base layers', fabric: 'Featherlight Micro-Modal' },
+              { tag: 'SOIRÉE', name: 'Silk & Chantilly', desc: 'French heritage lace and bias-cut satin', fabric: '22-Momme Mulberry Silk' },
+              { tag: 'ALWAYS', name: 'Zero-Feel Micro', desc: 'Bonded seamless hems with zero chafing', fabric: 'French Chantilly Lace' },
             ].map(s => (
               <TouchableOpacity
                 key={s.name}
                 style={[styles.seasonBox, { width: seasonBoxWidth }]}
-                onPress={() => navigation.navigate('CategoryListing', { category: 'bras', title: s.name })}>
+                onPress={() =>
+                  navigation.navigate('CategoryListing', {
+                    category: 'all',
+                    title: s.name,
+                    initialFilter: { fabrics: [s.fabric] },
+                  })
+                }>
                 <Text style={styles.seasonBoxTag}>{s.tag}</Text>
                 <Text style={styles.seasonBoxName}>{s.name}</Text>
                 <Text style={styles.seasonBoxDesc}>{s.desc}</Text>
@@ -181,7 +193,7 @@ export const WomenCollectionScreen: React.FC<WomenCollectionProps> = ({
 
         {/* What Everyone's Loving */}
         <View style={[styles.pad, styles.rowBetween]}>
-          <View>
+          <View style={styles.flexOnePad}>
             <Text style={styles.eyebrow}>MOST REQUESTED</Text>
             <Text style={styles.secHeading}>What Everyone&apos;s Loving</Text>
           </View>
@@ -223,7 +235,7 @@ export const WomenCollectionScreen: React.FC<WomenCollectionProps> = ({
   }
 
   return (
-    <SafeAreaView style={styles.safe} edges={isTabRoot ? ['top'] : ['top', 'bottom']}>
+    <SafeAreaView style={styles.safe} edges={isTabRoot ? ['top', 'left', 'right'] : ['top', 'bottom', 'left', 'right']}>
       <AtelierHeader variant="brand" />
       <SegmentTabs active="WOMEN" onSelect={handleSegment} />
       {content}
@@ -242,6 +254,7 @@ const styles = StyleSheet.create({
   secHeading: { fontFamily: Fonts.serif, fontSize: 22, color: Colors.textPrimary, marginTop: 2 },
   secSub: { fontFamily: Fonts.sans, fontSize: 12.5, color: Colors.textSecondary, marginTop: 2, marginBottom: 12 },
   rowBetween: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  flexOnePad: { flex: 1, paddingRight: 10 },
   countLabel: { fontFamily: Fonts.sans, fontSize: 11, color: Colors.textMuted },
   circleRow: { paddingHorizontal: 16, gap: 14, paddingBottom: 12 },
   circleItem: { alignItems: 'center', width: 76 },

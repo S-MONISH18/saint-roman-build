@@ -12,7 +12,8 @@ import { useApp } from '../../context/AppContext';
 import { Colors, Fonts, Radii } from '../../theme/tokens';
 import { DepartmentTab, RootStackParamList } from '../../types';
 import { applyProductFilters, countActiveFilters } from '../../utils/filtering';
-import { animateLayout, SmoothTransitionView } from '../../utils/motion';
+import { SmoothTransitionView } from '../../utils/motion';
+import { navigateToDepartment } from '../../utils/navigation';
 import { useResponsive } from '../../utils/responsive';
 
 const FILTER_CHIPS = ["TODAY'S OFFERS", 'WOMEN', 'INNERWEAR'] as const;
@@ -30,11 +31,12 @@ export const OfferScreen: React.FC<OfferScreenProps> = ({
 }) => {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const { products, filterByScope } = useApp();
-  const { getGridItemWidth, getSliderCardWidth } = useResponsive();
+  const { getGridItemWidth, getScaledHeight, getSliderCardWidth, contentMaxWidth, isCompact } = useResponsive();
   const [chip, setChip] = useState<(typeof FILTER_CHIPS)[number]>("TODAY'S OFFERS");
 
   const offerFilter = filterByScope.offer;
   const activeFilterCount = countActiveFilters(offerFilter);
+  const filterSignature = `${chip}-${activeFilterCount}-${offerFilter.sortBy}-${offerFilter.priceTier || ''}-${offerFilter.silhouettes.join(',')}-${offerFilter.fabrics.join(',')}-${offerFilter.colors.join(',')}-${offerFilter.sizes.join(',')}`;
 
   const baseOffers = useMemo(
     () => products.filter(p => p.discountPercent || p.isOffer),
@@ -63,6 +65,7 @@ export const OfferScreen: React.FC<OfferScreenProps> = ({
 
   const curated = useMemo(() => products.slice(2, 5), [products]);
   const gridCellWidth = getGridItemWidth(32, 12);
+  const spotlightHeight = getScaledHeight(190, 0.34);
   const sliderWidth = getSliderCardWidth(168);
 
   const handleSegment = (tab: DepartmentTab) => {
@@ -70,10 +73,7 @@ export const OfferScreen: React.FC<OfferScreenProps> = ({
       onSegmentSelect(tab);
       return;
     }
-    if (tab === 'NEW IN') navigation.replace('NewInScreen');
-    else if (tab === 'WOMEN') navigation.replace('WomenCollection');
-    else if (tab === 'MEN') navigation.replace('MenCollection');
-    else if (tab === 'KIDS') navigation.replace('KidsCollection');
+    navigateToDepartment(navigation, tab);
   };
 
   const chipLabel = (c: (typeof FILTER_CHIPS)[number]) => {
@@ -83,12 +83,17 @@ export const OfferScreen: React.FC<OfferScreenProps> = ({
   };
 
   const content = (
-    <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scroll}>
+    <ScrollView
+      showsVerticalScrollIndicator={false}
+      contentContainerStyle={[
+        styles.scroll,
+        contentMaxWidth ? { maxWidth: contentMaxWidth, width: '100%', alignSelf: 'center' } : null,
+      ]}>
         {/* Spotlight */}
         <View style={styles.spotlightCard}>
           <Image
             source={Images.offerSpotlightEmerald}
-            style={styles.spotlightImg}
+            style={[styles.spotlightImg, { height: spotlightHeight }]}
             resizeMode="cover"
             fadeDuration={0}
           />
@@ -106,17 +111,19 @@ export const OfferScreen: React.FC<OfferScreenProps> = ({
                 <Text style={styles.saveText}>SAVE ₹1,600</Text>
               </View>
             </View>
-            <View style={[styles.rowBetween, styles.spotBottomRow]}>
+            <View style={[styles.rowBetweenWrap, styles.spotBottomRow]}>
               <View style={styles.courierRow}>
                 <Truck size={14} color={Colors.textSecondary} />
-                <Text style={styles.courierText}>Complimentary Courier</Text>
+                <Text style={styles.courierText} numberOfLines={1} maxFontSizeMultiplier={1.15}>
+                  Complimentary Courier
+                </Text>
               </View>
               <TouchableOpacity
                 style={styles.shopOfferBtn}
                 onPress={() =>
                   navigation.navigate('ProductDetails', { productId: 'mulberry-silk-slip' })
                 }>
-                <Text style={styles.shopOfferText}>SHOP THIS OFFER →</Text>
+                <Text style={styles.shopOfferText} maxFontSizeMultiplier={1.1}>SHOP THIS OFFER →</Text>
               </TouchableOpacity>
             </View>
           </View>
@@ -133,11 +140,8 @@ export const OfferScreen: React.FC<OfferScreenProps> = ({
               <TouchableOpacity
                 key={c}
                 style={[styles.chip, active && styles.chipActive]}
-                onPress={() => {
-                  animateLayout('ease');
-                  setChip(c);
-                }}>
-                <Text style={[styles.chipText, active && styles.chipTextActive]}>
+                onPress={() => setChip(c)}>
+                <Text style={[styles.chipText, active && styles.chipTextActive]} maxFontSizeMultiplier={1.15}>
                   {chipLabel(c)}
                 </Text>
               </TouchableOpacity>
@@ -146,7 +150,7 @@ export const OfferScreen: React.FC<OfferScreenProps> = ({
         </ScrollView>
 
         <View style={styles.countBar}>
-          <Text style={styles.showingText}>
+          <Text style={[styles.showingText, styles.flexOne]} numberOfLines={1}>
             Showing {offerProducts.length} Privileged Edits
           </Text>
           <TouchableOpacity
@@ -160,14 +164,14 @@ export const OfferScreen: React.FC<OfferScreenProps> = ({
               })
             }>
             <SlidersHorizontal size={13} color={Colors.textPrimary} />
-            <Text style={styles.refineText}>
+            <Text style={styles.refineText} maxFontSizeMultiplier={1.1}>
               {activeFilterCount > 0 ? `REFINE (${activeFilterCount})` : 'REFINE'}
             </Text>
           </TouchableOpacity>
         </View>
 
-        {/* 2-Column Grid */}
-        <SmoothTransitionView transitionKey={chip}>
+        {/* Responsive Product Grid */}
+        <SmoothTransitionView transitionKey={filterSignature}>
           <View style={styles.grid}>
             {offerProducts.map(prod => (
               <View key={prod.id} style={{ width: gridCellWidth }}>
@@ -185,12 +189,14 @@ export const OfferScreen: React.FC<OfferScreenProps> = ({
           onPress={() =>
             navigation.navigate('CategoryListing', { category: 'offers', title: 'Atelier Offers' })
           }>
-          <Text style={styles.discoverMoreText}>DISCOVER NEXT 18 OFFER PIECES ↓</Text>
+          <Text style={styles.discoverMoreText} maxFontSizeMultiplier={1.1}>
+            DISCOVER ALL {baseOffers.length} OFFER PIECES ↓
+          </Text>
         </TouchableOpacity>
 
         {/* Curated Offers */}
         <View style={[styles.sectionHeader, styles.rowBetween]}>
-          <View>
+          <View style={styles.flexOne}>
             <Text style={styles.eyebrow}>MOST DESIRED</Text>
             <Text style={styles.secHeading}>Today&apos;s Curated Offers</Text>
           </View>
@@ -198,7 +204,7 @@ export const OfferScreen: React.FC<OfferScreenProps> = ({
             onPress={() =>
               navigation.navigate('CategoryListing', { category: 'offers', title: 'Curated Offers' })
             }>
-            <Text style={styles.viewAll}>VIEW ALL</Text>
+            <Text style={styles.viewAll} maxFontSizeMultiplier={1.15}>VIEW ALL</Text>
           </TouchableOpacity>
         </View>
         <ScrollView
@@ -225,25 +231,25 @@ export const OfferScreen: React.FC<OfferScreenProps> = ({
                 key={h}
                 style={styles.hashPill}
                 onPress={() => navigation.navigate('SearchResults', { query: 'Silk' })}>
-                <Text style={styles.hashText}>{h}</Text>
+                <Text style={styles.hashText} maxFontSizeMultiplier={1.15}>{h}</Text>
               </TouchableOpacity>
             ))}
           </View>
-          <View style={styles.silRow}>
+          <View style={[styles.silRow, isCompact && styles.silRowWrap]}>
             {[
-              { idx: 'SILHOUETTE 01', name: 'Bi-Color Slips', from: 'From ₹2,199' },
-              { idx: 'SILHOUETTE 02', name: 'Corsetry Bras', from: 'From ₹1,499' },
-              { idx: 'SILHOUETTE 03', name: 'Lounge Robes', from: 'From ₹3,499' },
+              { idx: 'SILHOUETTE 01', name: 'Bi-Color Slips', from: 'From ₹2,199', cat: 'nightwear' as const },
+              { idx: 'SILHOUETTE 02', name: 'Corsetry Bras', from: 'From ₹1,499', cat: 'bras' as const },
+              { idx: 'SILHOUETTE 03', name: 'Lounge Robes', from: 'From ₹3,499', cat: 'nightwear' as const },
             ].map(s => (
               <TouchableOpacity
                 key={s.idx}
-                style={styles.silCard}
+                style={[styles.silCard, isCompact && styles.silCardCompact]}
                 onPress={() =>
-                  navigation.navigate('CategoryListing', { category: 'bras', title: s.name })
+                  navigation.navigate('CategoryListing', { category: s.cat, title: s.name })
                 }>
-                <Text style={styles.silIdx}>{s.idx}</Text>
-                <Text style={styles.silName}>{s.name}</Text>
-                <Text style={styles.silFrom}>{s.from}</Text>
+                <Text style={styles.silIdx} numberOfLines={1} maxFontSizeMultiplier={1.1}>{s.idx}</Text>
+                <Text style={styles.silName} numberOfLines={2} maxFontSizeMultiplier={1.15}>{s.name}</Text>
+                <Text style={styles.silFrom} numberOfLines={1} maxFontSizeMultiplier={1.1}>{s.from}</Text>
               </TouchableOpacity>
             ))}
           </View>
@@ -256,7 +262,7 @@ export const OfferScreen: React.FC<OfferScreenProps> = ({
   }
 
   return (
-    <SafeAreaView style={styles.safe} edges={isTabRoot ? ['top'] : ['top', 'bottom']}>
+    <SafeAreaView style={styles.safe} edges={isTabRoot ? ['top', 'left', 'right'] : ['top', 'bottom', 'left', 'right']}>
       <AtelierHeader variant="brand" />
       <SegmentTabs active="OFFER" onSelect={handleSegment} />
       {content}
@@ -267,11 +273,12 @@ export const OfferScreen: React.FC<OfferScreenProps> = ({
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: Colors.bg },
   scroll: { paddingBottom: 32 },
-  flexOne: { flex: 1 },
+  flexOne: { flex: 1, paddingRight: 8 },
   priceAlignEnd: { alignItems: 'flex-end' },
   spotPriceRow: { flexDirection: 'row', alignItems: 'baseline', gap: 6 },
   spotBottomRow: { marginTop: 12 },
-  courierRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  rowBetweenWrap: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
+  courierRow: { flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: 1 },
   spotlightCard: {
     margin: 16,
     backgroundColor: Colors.white,
@@ -320,7 +327,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     flexDirection: 'row',
     flexWrap: 'wrap',
-    justifyContent: 'space-between',
     gap: 12,
   },
   discoverMoreBtn: {
@@ -342,11 +348,15 @@ const styles = StyleSheet.create({
   hashPill: { backgroundColor: Colors.surfaceSand, paddingHorizontal: 12, paddingVertical: 6, borderRadius: Radii.pill },
   hashText: { fontFamily: Fonts.sans, fontSize: 10.5, fontWeight: '700', color: Colors.textPrimary },
   silRow: { flexDirection: 'row', gap: 8 },
+  silRowWrap: { flexWrap: 'wrap' },
   silCard: {
     flex: 1,
     backgroundColor: Colors.surfacePill,
     borderRadius: Radii.md,
     padding: 12,
+  },
+  silCardCompact: {
+    flexBasis: '48%',
   },
   silIdx: { fontFamily: Fonts.sans, fontSize: 8.5, letterSpacing: 0.8, color: Colors.textMuted, marginBottom: 4 },
   silName: { fontFamily: Fonts.serif, fontSize: 13.5, color: Colors.textPrimary, marginBottom: 4 },

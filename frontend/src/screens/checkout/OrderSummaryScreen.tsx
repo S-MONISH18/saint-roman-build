@@ -7,11 +7,13 @@ import { AtelierHeader } from '../../components/AtelierHeader';
 import { useApp } from '../../context/AppContext';
 import { Colors, Fonts, Radii } from '../../theme/tokens';
 import { RootStackParamList } from '../../types';
+import { useResponsive } from '../../utils/responsive';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'OrderSummary'>;
 
 export const OrderSummaryScreen: React.FC<Props> = ({ navigation }) => {
   const insets = useSafeAreaInsets();
+  const { contentMaxWidth } = useResponsive();
   const {
     cartItems,
     cartTotals,
@@ -34,14 +36,23 @@ export const OrderSummaryScreen: React.FC<Props> = ({ navigation }) => {
       : 'Express Valet Delivery';
 
   const handleConfirm = () => {
+    if (cartItems.length === 0) {
+      navigation.navigate('Cart');
+      return;
+    }
     const order = placeOrder(pm ? `${pm.label} (${pm.sublabel})` : undefined);
     navigation.replace('OrderConfirmation', { orderId: order.id });
   };
 
   return (
-    <SafeAreaView style={styles.safe} edges={['top']}>
+    <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
       <AtelierHeader variant="back" title="Order Summary" subtitle="SAINT ROMAN" showSearch={false} showBell={false} showBag={false} />
-      <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
+      <ScrollView
+        contentContainerStyle={[
+          styles.scroll,
+          contentMaxWidth ? { maxWidth: contentMaxWidth, width: '100%', alignSelf: 'center' } : null,
+        ]}
+        showsVerticalScrollIndicator={false}>
         <Text style={styles.eyebrow}>• STEP 3 OF 3 • FINAL VERIFICATION</Text>
         <Text style={styles.heading}>Review Your Order</Text>
         <Text style={styles.sub}>
@@ -58,7 +69,7 @@ export const OrderSummaryScreen: React.FC<Props> = ({ navigation }) => {
 
         {cartItems.map(item => (
           <View key={item.id} style={styles.pieceCard}>
-            <Image source={item.product.image} style={styles.pieceImg} resizeMode="cover" />
+            <Image source={item.product.image} style={styles.pieceImg} resizeMode="cover" fadeDuration={0} />
             <View style={{ flex: 1 }}>
               <Text style={styles.brand}>{item.product.brand}</Text>
               <Text style={styles.title}>{item.product.title}</Text>
@@ -73,27 +84,29 @@ export const OrderSummaryScreen: React.FC<Props> = ({ navigation }) => {
         ))}
 
         {/* Delivery Coordinates */}
-        <View style={styles.card}>
-          <View style={styles.rowBetween}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-              <MapPin size={14} color={Colors.gold} />
-              <Text style={styles.secLabel}>DELIVERY COORDINATES</Text>
+        {addr ? (
+          <View style={styles.card}>
+            <View style={styles.rowBetween}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flex: 1 }}>
+                <MapPin size={14} color={Colors.gold} />
+                <Text style={styles.secLabel}>DELIVERY COORDINATES</Text>
+              </View>
+              <TouchableOpacity onPress={() => navigation.navigate('SelectDeliveryAddress', { fromCheckout: true })}>
+                <Text style={styles.changeLink}>CHANGE</Text>
+              </TouchableOpacity>
             </View>
-            <TouchableOpacity onPress={() => navigation.navigate('SelectDeliveryAddress', { fromCheckout: true })}>
-              <Text style={styles.changeLink}>CHANGE</Text>
-            </TouchableOpacity>
+            <Text style={styles.addrName}>{addr.name}</Text>
+            <Text style={styles.addrSub}>{addr.phone} • Primary Contact</Text>
+            <Text style={styles.addrBody}>
+              {addr.house}, {addr.street}, {addr.city}, {addr.state} — {addr.postalCode}
+            </Text>
           </View>
-          <Text style={styles.addrName}>{addr.name}</Text>
-          <Text style={styles.addrSub}>{addr.phone} • Primary Contact</Text>
-          <Text style={styles.addrBody}>
-            {addr.house}, {addr.street}, {addr.city}, {addr.state} — {addr.postalCode}
-          </Text>
-        </View>
+        ) : null}
 
         {/* Dispatch Method */}
         <View style={styles.card}>
           <View style={styles.rowBetween}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flex: 1 }}>
               <Truck size={14} color={Colors.gold} />
               <Text style={styles.secLabel}>DISPATCH METHOD</Text>
             </View>
@@ -110,7 +123,7 @@ export const OrderSummaryScreen: React.FC<Props> = ({ navigation }) => {
         {/* Payment Method */}
         <View style={styles.card}>
           <View style={styles.rowBetween}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flex: 1 }}>
               <CreditCard size={14} color={Colors.gold} />
               <Text style={styles.secLabel}>PAYMENT METHOD</Text>
             </View>
@@ -122,7 +135,7 @@ export const OrderSummaryScreen: React.FC<Props> = ({ navigation }) => {
             <View style={styles.qrCircle}>
               <QrCode size={18} color={Colors.textPrimary} />
             </View>
-            <View>
+            <View style={{ flex: 1 }}>
               <Text style={styles.addrName}>{pm?.label || 'UPI Instant Transfer'}</Text>
               <Text style={styles.addrBody}>{pm?.sublabel || 'aadhavan@oksbi • State Bank of India'}</Text>
             </View>
@@ -157,12 +170,14 @@ export const OrderSummaryScreen: React.FC<Props> = ({ navigation }) => {
             <Text style={styles.sumGold}>-₹{cartTotals.promoDiscount.toLocaleString('en-IN')}</Text>
           </View>
           <View style={styles.sumRow}>
-            <Text style={styles.sumLabel}>Express Valet Delivery</Text>
-            <Text style={styles.sumVal}>₹{cartTotals.deliveryFee}</Text>
+            <Text style={styles.sumLabel}>{speedTitle}</Text>
+            <Text style={styles.sumVal}>
+              {cartTotals.deliveryFee === 0 ? 'FREE' : `₹${cartTotals.deliveryFee}`}
+            </Text>
           </View>
           <View style={styles.divider} />
           <View style={styles.rowBetween}>
-            <View>
+            <View style={{ flex: 1, paddingRight: 8 }}>
               <Text style={styles.totalLabel}>TOTAL PAYABLE</Text>
               <Text style={styles.taxIncluded}>ALL TAXES INCLUDED</Text>
             </View>
@@ -184,13 +199,18 @@ export const OrderSummaryScreen: React.FC<Props> = ({ navigation }) => {
         </View>
       </ScrollView>
 
-      <View style={[styles.stickyFooter, { paddingBottom: Math.max(12, insets.bottom) }]}>
-        <View>
+      <View
+        style={[
+          styles.stickyFooter,
+          { paddingBottom: Math.max(12, insets.bottom) },
+          contentMaxWidth ? { maxWidth: contentMaxWidth, width: '100%', alignSelf: 'center' } : null,
+        ]}>
+        <View style={{ flex: 1, paddingRight: 10 }}>
           <Text style={styles.totalLabel}>TOTAL AMOUNT</Text>
           <Text style={styles.footerVal}>₹{cartTotals.totalPayable.toLocaleString('en-IN')}</Text>
         </View>
         <TouchableOpacity style={styles.confirmBtn} onPress={handleConfirm}>
-          <Text style={styles.confirmText}>CONFIRM ORDER →</Text>
+          <Text style={styles.confirmText} maxFontSizeMultiplier={1.1}>CONFIRM ORDER →</Text>
         </TouchableOpacity>
       </View>
     </SafeAreaView>
@@ -219,7 +239,7 @@ const styles = StyleSheet.create({
   pieceImg: { width: 72, height: 90, borderRadius: Radii.md },
   brand: { fontFamily: Fonts.sans, fontSize: 9, fontWeight: '700', color: Colors.gold },
   title: { fontFamily: Fonts.serif, fontSize: 16, color: Colors.textPrimary, marginTop: 2 },
-  pillsRow: { flexDirection: 'row', gap: 6, marginVertical: 6 },
+  pillsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginVertical: 6 },
   pill: { backgroundColor: Colors.surfacePill, paddingHorizontal: 8, paddingVertical: 3, borderRadius: Radii.pill },
   pillText: { fontFamily: Fonts.sans, fontSize: 10.5, color: Colors.textPrimary },
   price: { fontFamily: Fonts.sans, fontSize: 15, fontWeight: '700', color: Colors.textPrimary },
@@ -264,9 +284,10 @@ const styles = StyleSheet.create({
     borderRadius: Radii.xl,
     padding: 14,
     flexDirection: 'row',
+    flexWrap: 'wrap',
     gap: 8,
   },
-  trustItem: { flex: 1, alignItems: 'center', gap: 6 },
+  trustItem: { flex: 1, minWidth: 86, alignItems: 'center', gap: 6 },
   trustText: { fontFamily: Fonts.sans, fontSize: 10.5, color: Colors.textPrimary, textAlign: 'center', lineHeight: 14 },
   stickyFooter: {
     backgroundColor: Colors.white,

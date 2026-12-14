@@ -10,7 +10,8 @@ import { ProductCard } from '../../components/ProductCard';
 import { SegmentTabs } from '../../components/SegmentTabs';
 import { useApp } from '../../context/AppContext';
 import { Colors, Fonts, Radii } from '../../theme/tokens';
-import { DepartmentTab, RootStackParamList } from '../../types';
+import { DepartmentTab, Product, RootStackParamList } from '../../types';
+import { navigateToDepartment } from '../../utils/navigation';
 import { useResponsive } from '../../utils/responsive';
 
 interface NewInScreenProps {
@@ -26,20 +27,24 @@ export const NewInScreen: React.FC<NewInScreenProps> = ({
 }) => {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const { products } = useApp();
-  const { getGridItemWidth, getSliderCardWidth } = useResponsive();
+  const { getGridItemWidth, getScaledHeight, getSliderCardWidth, contentMaxWidth } = useResponsive();
 
   const trending = products.slice(0, 3);
   const newNoteworthy = products.filter(p => p.isNew).slice(0, 4);
-  const discoverMore = [
-    products.find(p => p.id === 'savannah-lace-bra')!,
-    products.find(p => p.id === 'men-modal-boxers')!,
-    products.find(p => p.id === 'champagne-mulberry-slip')!,
-    products.find(p => p.id === 'men-supima-tee')!,
-    products.find(p => p.id === 'zero-feel-bralette')!,
-    products.find(p => p.id === 'men-charcoal-lounge')!,
-  ].filter(Boolean);
+  const discoverIds = [
+    'savannah-lace-bra',
+    'men-modal-boxers',
+    'champagne-mulberry-slip',
+    'men-supima-tee',
+    'zero-feel-bralette',
+    'men-charcoal-lounge',
+  ];
+  const discoverMore = discoverIds
+    .map(id => products.find(p => p.id === id))
+    .filter((p): p is Product => Boolean(p));
 
   const gridCellWidth = getGridItemWidth(32, 12);
+  const storyHeight = getScaledHeight(260, 0.4);
   const sliderWidth = getSliderCardWidth(182);
 
   const handleSegment = (tab: DepartmentTab) => {
@@ -47,14 +52,16 @@ export const NewInScreen: React.FC<NewInScreenProps> = ({
       onSegmentSelect(tab);
       return;
     }
-    if (tab === 'OFFER') navigation.replace('OfferScreen');
-    else if (tab === 'WOMEN') navigation.replace('WomenCollection');
-    else if (tab === 'MEN') navigation.replace('MenCollection');
-    else if (tab === 'KIDS') navigation.replace('KidsCollection');
+    navigateToDepartment(navigation, tab);
   };
 
   const content = (
-    <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scroll}>
+    <ScrollView
+      showsVerticalScrollIndicator={false}
+      contentContainerStyle={[
+        styles.scroll,
+        contentMaxWidth ? { maxWidth: contentMaxWidth, width: '100%', alignSelf: 'center' } : null,
+      ]}>
         <View style={styles.pad}>
           <Text style={styles.discoverTitle}>Discover</Text>
           <Text style={styles.discoverSub}>A world of style, waiting to be explored.</Text>
@@ -72,7 +79,12 @@ export const NewInScreen: React.FC<NewInScreenProps> = ({
             activeOpacity={0.92}
             style={styles.storyCard}
             onPress={() => navigation.navigate('ProductDetails', { productId: 'champagne-mulberry-slip' })}>
-            <Image source={Images.exploreHero} style={styles.storyImg} resizeMode="cover" fadeDuration={0} />
+            <Image
+              source={Images.exploreHero}
+              style={[styles.storyImg, { height: storyHeight }]}
+              resizeMode="cover"
+              fadeDuration={0}
+            />
             <View style={styles.storyBody}>
               <Text style={styles.storyCopy}>
                 Where delicate French Chantilly lace meets fluid 22-momme Mulberry silk. Unrivalled
@@ -87,13 +99,13 @@ export const NewInScreen: React.FC<NewInScreenProps> = ({
         </View>
 
         <View style={[styles.pad, styles.rowBetween]}>
-          <View>
+          <View style={styles.flexOnePad}>
             <Text style={styles.eyebrow}>CURATED DEMAND</Text>
             <Text style={styles.secTitle}>Trending Right Now</Text>
           </View>
           <TouchableOpacity
             onPress={() => navigation.navigate('CategoryListing', { category: 'all', title: 'New In' })}>
-            <Text style={styles.viewAll}>VIEW ALL</Text>
+            <Text style={styles.viewAll} maxFontSizeMultiplier={1.15}>VIEW ALL</Text>
           </TouchableOpacity>
         </View>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.slider}>
@@ -109,13 +121,13 @@ export const NewInScreen: React.FC<NewInScreenProps> = ({
         </ScrollView>
 
         <View style={[styles.pad, styles.rowBetween]}>
-          <View>
+          <View style={styles.flexOnePad}>
             <Text style={styles.eyebrow}>FRESH FROM THE ATELIER</Text>
             <Text style={styles.secTitle}>New & Noteworthy</Text>
           </View>
           <TouchableOpacity
             onPress={() => navigation.navigate('CategoryListing', { category: 'all', title: 'All New' })}>
-            <Text style={styles.viewAll}>ALL NEW</Text>
+            <Text style={styles.viewAll} maxFontSizeMultiplier={1.15}>ALL NEW</Text>
           </TouchableOpacity>
         </View>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.slider}>
@@ -132,11 +144,11 @@ export const NewInScreen: React.FC<NewInScreenProps> = ({
 
         <View style={styles.pad}>
           <View style={styles.rowBetween}>
-            <View>
+            <View style={styles.flexOnePad}>
               <Text style={styles.eyebrow}>INFINITE ATELIER</Text>
               <Text style={styles.secTitle}>Discover More</Text>
             </View>
-            <Text style={styles.piecesCount}>48 Pieces</Text>
+            <Text style={styles.piecesCount}>{discoverMore.length} Curated Pieces</Text>
           </View>
           <View style={styles.grid}>
             {discoverMore.map(p => (
@@ -175,7 +187,7 @@ export const NewInScreen: React.FC<NewInScreenProps> = ({
   }
 
   return (
-    <SafeAreaView style={styles.safe} edges={isTabRoot ? ['top'] : ['top', 'bottom']}>
+    <SafeAreaView style={styles.safe} edges={isTabRoot ? ['top', 'left', 'right'] : ['top', 'bottom', 'left', 'right']}>
       <AtelierHeader variant="brand" />
       <SegmentTabs active="NEW IN" onSelect={handleSegment} />
       {content}
@@ -205,13 +217,14 @@ const styles = StyleSheet.create({
   storyBody: { padding: 14 },
   storyCopy: { fontFamily: Fonts.sans, fontSize: 12.5, color: Colors.textSecondary, lineHeight: 18, marginBottom: 10 },
   rowBetween: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  flexOnePad: { flex: 1, paddingRight: 10 },
   discoverMoreLink: { fontFamily: Fonts.sans, fontSize: 10.5, fontWeight: '700', color: Colors.textPrimary },
   silkTag: { fontFamily: Fonts.sans, fontSize: 11, color: Colors.textMuted },
   secTitle: { fontFamily: Fonts.serif, fontSize: 20, color: Colors.textPrimary, marginTop: 2 },
   viewAll: { fontFamily: Fonts.sans, fontSize: 10.5, fontWeight: '700', color: Colors.textSecondary },
   slider: { paddingHorizontal: 16, gap: 12, paddingTop: 10 },
   piecesCount: { fontFamily: Fonts.sans, fontSize: 11, fontWeight: '600', color: Colors.textSecondary },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: 12, marginTop: 12 },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, marginTop: 12 },
   conciergeBox: {
     marginTop: 24,
     backgroundColor: Colors.surfaceSand,

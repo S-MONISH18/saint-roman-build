@@ -24,12 +24,13 @@ import {
 } from 'lucide-react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { AtelierHeader } from '../../components/AtelierHeader';
+import { BottomNavBar } from '../../components/BottomNavBar';
 import { ProductCard } from '../../components/ProductCard';
 import { useApp } from '../../context/AppContext';
 import { CLIENT_REVIEWS } from '../../data/catalog';
 import { Colors, Fonts, Radii } from '../../theme/tokens';
 import { RootStackParamList } from '../../types';
-import { animateLayout, SmoothTransitionView } from '../../utils/motion';
+import { SmoothTransitionView } from '../../utils/motion';
 import { useResponsive } from '../../utils/responsive';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'ProductDetails'>;
@@ -71,8 +72,9 @@ export const ProductDetailsScreen: React.FC<Props> = ({ navigation, route }) => 
 
   const product = products.find(p => p.id === route.params.productId) || products[0];
   const gallery = product.gallery && product.gallery.length > 0 ? product.gallery : [product.image];
+  const { width, getHeroHeight, getScaledHeight, getSliderCardWidth, contentMaxWidth, isTablet } = useResponsive();
   const insets = useSafeAreaInsets();
-  const { width, getHeroHeight, getSliderCardWidth } = useResponsive();
+  const modalImgHeight = getScaledHeight(240, 0.36);
 
   const [activeThumb, setActiveThumb] = useState(0);
   const [selectedColor, setSelectedColor] = useState(product.colors[0]);
@@ -80,9 +82,12 @@ export const ProductDetailsScreen: React.FC<Props> = ({ navigation, route }) => 
   const [openAcc, setOpenAcc] = useState<string | null>(null);
   const [studio360Open, setStudio360Open] = useState(false);
   const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
+  const reviewsYRef = useRef(0);
 
-  const heroHeight = getHeroHeight(430, 0.56);
-  const sizeBtnWidth = Math.floor((Math.max(240, width - 32) - 24) / 4);
+  const effectiveW = contentMaxWidth ? Math.min(width, contentMaxWidth) : width;
+  const heroHeight = getHeroHeight(430, 0.54);
+  const sizeCols = isTablet ? 6 : 4;
+  const sizeBtnWidth = Math.floor((Math.max(240, effectiveW - 32) - 8 * (sizeCols - 1)) / sizeCols);
   const lookSliderWidth = getSliderCardWidth(168);
   const recentSliderWidth = getSliderCardWidth(158);
 
@@ -98,9 +103,12 @@ export const ProductDetailsScreen: React.FC<Props> = ({ navigation, route }) => 
   const saved = isWishlisted(product.id);
   const combinedReviews = [...(reviewsByProduct[product.id] || []), ...CLIENT_REVIEWS];
 
-  const completeLook = products.filter(p =>
-    ['savannah-matching-thong', 'aura-silk-kimono'].includes(p.id),
-  );
+  const completeLook =
+    product.department === 'men'
+      ? products.filter(p => p.department === 'men' && p.id !== product.id).slice(0, 3)
+      : products.filter(p =>
+          ['savannah-matching-thong', 'aura-silk-kimono'].includes(p.id) && p.id !== product.id,
+        );
   const recentlyViewed = products.filter(
     p => recentlyViewedIds.includes(p.id) && p.id !== product.id,
   );
@@ -111,10 +119,16 @@ export const ProductDetailsScreen: React.FC<Props> = ({ navigation, route }) => 
   };
 
   return (
-    <SafeAreaView style={styles.safe} edges={['top']}>
+    <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
       <AtelierHeader variant="back" title="Products" showSearch showBell showBag />
 
-      <ScrollView ref={scrollRef} showsVerticalScrollIndicator={false} contentContainerStyle={styles.scroll}>
+      <ScrollView
+        ref={scrollRef}
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={[
+          styles.scroll,
+          contentMaxWidth ? { maxWidth: contentMaxWidth, width: '100%', alignSelf: 'center' } : null,
+        ]}>
         {/* Main Photo */}
         <View style={[styles.heroWrap, { height: heroHeight }]}>
           <SmoothTransitionView transitionKey={activeThumb} duration={150} slideOffset={0} style={styles.heroImg}>
@@ -172,32 +186,34 @@ export const ProductDetailsScreen: React.FC<Props> = ({ navigation, route }) => 
             <Eye size={17} color={Colors.textPrimary} />
           </View>
           <View style={{ flex: 1 }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6 }}>
               <Text style={styles.studioTitle}>Spatial 3D & 360° Studio</Text>
               <View style={styles.interactiveBadge}>
                 <Text style={styles.interactiveText}>INTERACTIVE</Text>
               </View>
             </View>
-            <Text style={styles.studioSub}>Drag to inspect French Chantilly lace craft</Text>
+            <Text style={styles.studioSub}>Drag to inspect {product.fabric} craft</Text>
           </View>
           <ChevronRight size={17} color={Colors.textSecondary} />
         </TouchableOpacity>
 
         {/* Core Product Info */}
         <View style={styles.pad}>
-          <View style={styles.rowBetween}>
+          <View style={styles.rowBetweenWrap}>
             <Text style={styles.brandEyebrow}>{product.brand}</Text>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+            <TouchableOpacity
+              style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}
+              onPress={() => scrollRef.current?.scrollTo({ y: reviewsYRef.current, animated: true })}>
               <Star size={12} color={Colors.gold} fill={Colors.gold} />
               <Text style={styles.ratingVal}>{product.rating}</Text>
               <Text style={styles.reviewLink}>• {product.reviewCount} Reviews</Text>
-            </View>
+            </TouchableOpacity>
           </View>
 
           <Text style={styles.prodTitle}>{product.title}</Text>
 
           <View style={styles.priceBlock}>
-            <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8 }}>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', gap: 8 }}>
               <Text style={styles.price}>₹{product.price.toLocaleString('en-IN')}</Text>
               {product.originalPrice ? (
                 <Text style={styles.origPrice}>₹{product.originalPrice.toLocaleString('en-IN')}</Text>
@@ -239,8 +255,8 @@ export const ProductDetailsScreen: React.FC<Props> = ({ navigation, route }) => 
           </View>
 
           {/* Size Header */}
-          <View style={[styles.rowBetween, { marginTop: 18, marginBottom: 10 }]}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <View style={[styles.rowBetweenWrap, { marginTop: 18, marginBottom: 10 }]}>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
               <Text style={styles.sectionLabel}>SELECT SIZE</Text>
               <View style={styles.aiConciergePill}>
                 <Text style={styles.aiConciergeText}>AI FIT CONCIERGE</Text>
@@ -270,10 +286,7 @@ export const ProductDetailsScreen: React.FC<Props> = ({ navigation, route }) => 
                     isWaitlist && styles.sizeBtnDisabled,
                   ]}
                   disabled={isWaitlist}
-                  onPress={() => {
-                    animateLayout('ease');
-                    setSelectedSize(sz);
-                  }}>
+                  onPress={() => setSelectedSize(sz)}>
                   <Text style={[styles.sizeBtnVal, active && { color: Colors.white }]}>{sz}</Text>
                   <Text style={[styles.sizeBtnSub, active && { color: Colors.goldBright }]}>
                     {isWaitlist ? 'WAITLIST' : isPopular ? 'POPULAR' : 'UK/US'}
@@ -305,12 +318,9 @@ export const ProductDetailsScreen: React.FC<Props> = ({ navigation, route }) => 
                 key={acc.key}
                 style={styles.accCard}
                 activeOpacity={0.85}
-                onPress={() => {
-                  animateLayout('ease');
-                  setOpenAcc(isOpen ? null : acc.key);
-                }}>
+                onPress={() => setOpenAcc(isOpen ? null : acc.key)}>
                 <View style={styles.rowBetween}>
-                  <Text style={styles.accTitle}>{acc.title}</Text>
+                  <Text style={[styles.accTitle, { flex: 1, paddingRight: 8 }]}>{acc.title}</Text>
                   {isOpen ? (
                     <ChevronUp size={17} color={Colors.textSecondary} />
                   ) : (
@@ -327,8 +337,12 @@ export const ProductDetailsScreen: React.FC<Props> = ({ navigation, route }) => 
           })}
 
           {/* Client Impressions */}
-          <View style={[styles.rowBetween, { marginTop: 24, marginBottom: 12 }]}>
-            <View>
+          <View
+            onLayout={e => {
+              reviewsYRef.current = e.nativeEvent.layout.y;
+            }}
+            style={[styles.rowBetweenWrap, { marginTop: 24, marginBottom: 12 }]}>
+            <View style={{ flex: 1, paddingRight: 8 }}>
               <Text style={styles.impressionsHeading}>Client Impressions</Text>
               <Text style={styles.impressionsSub}>
                 Based on {product.reviewCount} verified atelier purchases
@@ -338,7 +352,7 @@ export const ProductDetailsScreen: React.FC<Props> = ({ navigation, route }) => 
               style={styles.writeReviewBtn}
               onPress={() => navigation.navigate('WriteReview', { productId: product.id })}>
               <Pencil size={12} color={Colors.textPrimary} />
-              <Text style={styles.writeReviewText}>Write a Review</Text>
+              <Text style={styles.writeReviewText} maxFontSizeMultiplier={1.15}>Write a Review</Text>
             </TouchableOpacity>
           </View>
 
@@ -457,9 +471,13 @@ export const ProductDetailsScreen: React.FC<Props> = ({ navigation, route }) => 
       </ScrollView>
 
       {/* Sticky Action Bar */}
-      <View style={[styles.stickyFooter, { paddingBottom: Math.max(12, insets.bottom) }]}>
+      <View
+        style={[
+          styles.stickyFooter,
+          contentMaxWidth ? { maxWidth: contentMaxWidth, width: '100%', alignSelf: 'center' } : null,
+        ]}>
         <View style={styles.configRow}>
-          <Text style={styles.configText}>
+          <Text style={styles.configText} numberOfLines={1} maxFontSizeMultiplier={1.15}>
             Config: <Text style={{ fontWeight: '700' }}>{selectedSize} • {selectedColor.name}</Text> ★{' '}
             {product.rating}
           </Text>
@@ -475,7 +493,9 @@ export const ProductDetailsScreen: React.FC<Props> = ({ navigation, route }) => 
           </TouchableOpacity>
           <TouchableOpacity style={styles.addToBagBtn} onPress={handleAddToBag}>
             <ShoppingBag size={15} color={Colors.white} />
-            <Text style={styles.addToBagText}>ADD TO BAG</Text>
+            <Text style={styles.addToBagText} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={1.1}>
+              ADD TO BAG
+            </Text>
           </TouchableOpacity>
           <TouchableOpacity
             style={styles.buyNowBtn}
@@ -484,10 +504,14 @@ export const ProductDetailsScreen: React.FC<Props> = ({ navigation, route }) => 
               navigation.navigate('Checkout');
             }}>
             <Zap size={14} color={Colors.textPrimary} />
-            <Text style={styles.buyNowText}>BUY NOW</Text>
+            <Text style={styles.buyNowText} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={1.1}>
+              BUY NOW
+            </Text>
           </TouchableOpacity>
         </View>
       </View>
+
+      <BottomNavBar />
 
       {/* 360 Studio Inspection Modal */}
       <Modal
@@ -497,30 +521,47 @@ export const ProductDetailsScreen: React.FC<Props> = ({ navigation, route }) => 
         animationType="fade"
         onRequestClose={() => setStudio360Open(false)}>
         <View style={styles.modalBackdrop}>
-          <View style={styles.modalCard}>
-            <Text style={styles.brandEyebrow}>SPATIAL 3D & 360° STUDIO</Text>
-            <Text style={styles.modalTitle}>{product.title}</Text>
-            <Image source={gallery[activeThumb] || product.image} style={styles.modalImg} resizeMode="contain" fadeDuration={0} />
-            <View style={styles.angleRow}>
-              {['Front', '45° Side', 'Lace Macro', 'Back Clasp'].map((label, idx) => (
-                <TouchableOpacity
-                  key={label}
-                  style={[styles.angleChip, activeThumb === idx % gallery.length && styles.angleChipActive]}
-                  onPress={() => setActiveThumb(idx % gallery.length)}>
-                  <Text
-                    style={[
-                      styles.angleText,
-                      activeThumb === idx % gallery.length && { color: Colors.white },
-                    ]}>
-                    {label}
-                  </Text>
-                </TouchableOpacity>
-              ))}
+          <ScrollView
+            contentContainerStyle={[
+              styles.modalScroll,
+              {
+                paddingTop: Math.max(20, insets.top + 8),
+                paddingBottom: Math.max(20, insets.bottom + 8),
+                paddingLeft: Math.max(20, insets.left + 8),
+                paddingRight: Math.max(20, insets.right + 8),
+              },
+            ]}
+            showsVerticalScrollIndicator={false}>
+            <View style={styles.modalCard}>
+              <Text style={styles.brandEyebrow}>SPATIAL 3D & 360° STUDIO</Text>
+              <Text style={styles.modalTitle}>{product.title}</Text>
+              <Image
+                source={gallery[activeThumb] || product.image}
+                style={[styles.modalImg, { height: modalImgHeight }]}
+                resizeMode="contain"
+                fadeDuration={0}
+              />
+              <View style={styles.angleRow}>
+                {['Front', '45° Side', 'Fabric Macro', 'Back Detail'].map((label, idx) => (
+                  <TouchableOpacity
+                    key={label}
+                    style={[styles.angleChip, activeThumb === idx % gallery.length && styles.angleChipActive]}
+                    onPress={() => setActiveThumb(idx % gallery.length)}>
+                    <Text
+                      style={[
+                        styles.angleText,
+                        activeThumb === idx % gallery.length && { color: Colors.white },
+                      ]}>
+                      {label}
+                    </Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+              <TouchableOpacity style={styles.modalCloseBtn} onPress={() => setStudio360Open(false)}>
+                <Text style={styles.modalCloseText}>CLOSE STUDIO</Text>
+              </TouchableOpacity>
             </View>
-            <TouchableOpacity style={styles.modalCloseBtn} onPress={() => setStudio360Open(false)}>
-              <Text style={styles.modalCloseText}>CLOSE STUDIO</Text>
-            </TouchableOpacity>
-          </View>
+          </ScrollView>
         </View>
       </Modal>
     </SafeAreaView>
@@ -566,11 +607,12 @@ const styles = StyleSheet.create({
   studioSub: { fontFamily: Fonts.sans, fontSize: 11, color: Colors.textSecondary, marginTop: 2 },
   pad: { paddingHorizontal: 16, paddingTop: 18 },
   rowBetween: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  rowBetweenWrap: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
   brandEyebrow: { fontFamily: Fonts.sans, fontSize: 10, letterSpacing: 1.1, fontWeight: '700', color: Colors.gold },
   ratingVal: { fontFamily: Fonts.sans, fontSize: 12, fontWeight: '700', color: Colors.textPrimary },
   reviewLink: { fontFamily: Fonts.sans, fontSize: 11.5, color: Colors.textSecondary, textDecorationLine: 'underline' },
   prodTitle: { fontFamily: Fonts.serif, fontSize: 26, color: Colors.textPrimary, marginTop: 6, lineHeight: 32 },
-  priceBlock: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 10 },
+  priceBlock: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 8, marginTop: 10 },
   price: { fontFamily: Fonts.sans, fontSize: 21, fontWeight: '700', color: Colors.textPrimary },
   origPrice: { fontFamily: Fonts.sans, fontSize: 13.5, color: Colors.textMuted, textDecorationLine: 'line-through' },
   offPill: { backgroundColor: Colors.surfaceSand, paddingHorizontal: 8, paddingVertical: 3, borderRadius: Radii.pill },
@@ -665,7 +707,7 @@ const styles = StyleSheet.create({
   avatarInitials: { fontFamily: Fonts.sans, fontSize: 11.5, fontWeight: '700', color: Colors.textPrimary },
   revAuthor: { fontFamily: Fonts.sans, fontSize: 13.5, fontWeight: '700', color: Colors.textPrimary },
   revMeta: { fontFamily: Fonts.sans, fontSize: 11, color: Colors.textMuted },
-  revTagsRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 10, marginBottom: 8 },
+  revTagsRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8, marginTop: 10, marginBottom: 8 },
   revTag: { backgroundColor: Colors.surfacePill, paddingHorizontal: 9, paddingVertical: 4, borderRadius: Radii.pill },
   revTagText: { fontFamily: Fonts.sans, fontSize: 10.5, color: Colors.textSecondary },
   verifiedText: { fontFamily: Fonts.sans, fontSize: 10.5, fontWeight: '600', color: Colors.gold },
@@ -680,8 +722,8 @@ const styles = StyleSheet.create({
     paddingTop: 10,
     paddingBottom: 12,
   },
-  configRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 },
-  configText: { fontFamily: Fonts.sans, fontSize: 11.5, color: Colors.textSecondary },
+  configRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8, marginBottom: 8 },
+  configText: { flex: 1, fontFamily: Fonts.sans, fontSize: 11.5, color: Colors.textSecondary },
   stickyPrice: { fontFamily: Fonts.sans, fontSize: 15, fontWeight: '700', color: Colors.textPrimary },
   ctaRow: { flexDirection: 'row', gap: 8 },
   heartSquare: {
@@ -715,8 +757,9 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   buyNowText: { fontFamily: Fonts.sans, fontSize: 11.5, fontWeight: '700', color: Colors.textPrimary, letterSpacing: 0.8 },
-  modalBackdrop: { flex: 1, backgroundColor: 'rgba(15,15,15,0.72)', justifyContent: 'center', padding: 20 },
-  modalCard: { backgroundColor: Colors.white, borderRadius: Radii.xl, padding: 20, alignItems: 'center' },
+  modalBackdrop: { flex: 1, backgroundColor: 'rgba(15,15,15,0.72)' },
+  modalScroll: { flexGrow: 1, justifyContent: 'center', alignItems: 'center', padding: 20 },
+  modalCard: { width: '100%', maxWidth: 460, backgroundColor: Colors.white, borderRadius: Radii.xl, padding: 20, alignItems: 'center' },
   modalTitle: { fontFamily: Fonts.serif, fontSize: 18, color: Colors.textPrimary, textAlign: 'center', marginVertical: 8 },
   modalImg: { width: '100%', height: 240, borderRadius: Radii.md, marginBottom: 14 },
   angleRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, justifyContent: 'center', marginBottom: 16 },
