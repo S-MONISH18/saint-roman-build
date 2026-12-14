@@ -1,8 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Image, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Check, CheckCircle2, Copy, Headphones, MapPin, ShieldCheck, Wallet, X } from 'lucide-react-native';
+import { Check, CheckCircle2, Copy, Headphones, MapPin, ShieldCheck, Wallet } from 'lucide-react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
+import { AtelierFooter } from '../../components/AtelierFooter';
+import { AtelierHeader } from '../../components/AtelierHeader';
 import { MaisonCareStatusPage } from '../../components/MaisonCareBox';
 import { useApp } from '../../context/AppContext';
 import { Colors, Fonts, Radii } from '../../theme/tokens';
@@ -47,13 +49,14 @@ export const OrderConfirmationScreen: React.FC<Props> = ({ navigation, route }) 
 
   return (
     <SafeAreaView style={styles.safe} edges={['top', 'bottom', 'left', 'right']}>
-      <View style={styles.topBar}>
-        <View style={{ width: 22 }} />
-        <Text style={styles.brand}>SAINT ROMAN</Text>
-        <TouchableOpacity onPress={() => navigateToTab(navigation, 'Home')}>
-          <X size={21} color={Colors.textPrimary} />
-        </TouchableOpacity>
-      </View>
+      <AtelierHeader
+        variant="close"
+        subtitle="SAINT ROMAN"
+        showSearch={false}
+        showBell={false}
+        showBag={false}
+        onBackPress={() => navigateToTab(navigation, 'Home')}
+      />
 
       <ScrollView
         contentContainerStyle={[
@@ -198,6 +201,7 @@ export const OrderConfirmationScreen: React.FC<Props> = ({ navigation, route }) 
           onPress={() => navigateToTab(navigation, 'Home')}>
           <Text style={styles.contText}>CONTINUE SHOPPING</Text>
         </TouchableOpacity>
+        <AtelierFooter marginHorizontal={0} />
       </ScrollView>
     </SafeAreaView>
   );

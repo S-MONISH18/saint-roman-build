@@ -4,7 +4,9 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Award, CreditCard, Landmark, Truck, Wallet } from 'lucide-react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { Images } from '../../assets';
+import { AtelierFooter } from '../../components/AtelierFooter';
 import { AtelierHeader } from '../../components/AtelierHeader';
+import { CheckoutStepsBar } from '../../components/CheckoutStepsBar';
 import { MobileFormView } from '../../components/MobileFormView';
 import { useApp } from '../../context/AppContext';
 import { Colors, Fonts, Radii } from '../../theme/tokens';
@@ -54,9 +56,9 @@ export const PaymentMethodScreen: React.FC<Props> = ({ navigation }) => {
           styles.scroll,
           contentMaxWidth ? { maxWidth: contentMaxWidth, width: '100%', alignSelf: 'center' } : null,
         ]}>
-        <Text style={styles.step}>STEP 3 OF 3 • FINAL SETTLEMENT</Text>
-        <Text style={styles.heading}>Payment Sanctuary</Text>
-        <Text style={styles.subCity}>PARIS / NEW DELHI</Text>
+        <CheckoutStepsBar currentStep={3} />
+        <Text style={styles.heading}>Payment Method</Text>
+        <Text style={styles.subCity}>Choose how you want to pay</Text>
 
         {/* Total Payable Card */}
         <View style={styles.totalCard}>
@@ -200,6 +202,7 @@ export const PaymentMethodScreen: React.FC<Props> = ({ navigation }) => {
         <TouchableOpacity onPress={() => navigation.navigate('PaymentUnsuccessful')}>
           <Text style={styles.troubleLink}>Payment not completing?</Text>
         </TouchableOpacity>
+        <AtelierFooter marginHorizontal={0} />
       </MobileFormView>
 
       <View

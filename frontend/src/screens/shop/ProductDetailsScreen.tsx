@@ -562,7 +562,7 @@ export const ProductDetailsScreen: React.FC<Props> = ({ navigation, route }) => 
             style={styles.buyNowBtn}
             onPress={() => {
               addToCart(product, selectedColor, selectedSize);
-              navigation.navigate('Checkout');
+              navigation.navigate('SelectDeliveryAddress', { fromCheckout: true });
             }}>
             <Zap size={14} color={Colors.textPrimary} />
             <Text style={styles.buyNowText} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={1.1}>

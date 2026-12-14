@@ -61,8 +61,8 @@ const AtelierHeaderComponent: React.FC<AtelierHeaderProps> = ({
   if (variant === 'minimal') {
     return (
       <View style={[styles.minimalContainer, { paddingHorizontal: headerPaddingH }]}>
-        <TouchableOpacity onPress={handleBack} style={styles.minimalBackBtn} hitSlop={8}>
-          <Text style={styles.minimalBackText} maxFontSizeMultiplier={1.15}>Back</Text>
+        <TouchableOpacity onPress={handleBack} style={styles.minimalBackBtn} hitSlop={8} accessibilityLabel="Go back">
+          <ChevronLeft size={22} color={Colors.textPrimary} strokeWidth={1.7} />
         </TouchableOpacity>
         <View style={styles.minimalCenter}>
           <Text style={styles.minimalBrand} numberOfLines={1} maxFontSizeMultiplier={1.15}>

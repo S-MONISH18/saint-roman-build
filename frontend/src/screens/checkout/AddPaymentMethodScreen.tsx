@@ -2,6 +2,7 @@ import React, { useRef, useState } from 'react';
 import { StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
+import { AtelierFooter } from '../../components/AtelierFooter';
 import { AtelierHeader } from '../../components/AtelierHeader';
 import { MobileFormView } from '../../components/MobileFormView';
 import { useApp } from '../../context/AppContext';
@@ -159,6 +160,7 @@ export const AddPaymentMethodScreen: React.FC<Props> = ({ navigation }) => {
         <TouchableOpacity style={styles.saveBtn} onPress={handleSave}>
           <Text style={styles.saveText} maxFontSizeMultiplier={1.15}>SAVE PAYMENT METHOD</Text>
         </TouchableOpacity>
+        <AtelierFooter marginHorizontal={0} />
       </MobileFormView>
     </SafeAreaView>
   );

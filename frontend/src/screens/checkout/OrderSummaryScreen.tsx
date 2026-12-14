@@ -3,7 +3,9 @@ import { Image, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'rea
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Award, CreditCard, MapPin, QrCode, RotateCcw, Shirt, Tag, Truck } from 'lucide-react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
+import { AtelierFooter } from '../../components/AtelierFooter';
 import { AtelierHeader } from '../../components/AtelierHeader';
+import { CheckoutStepsBar } from '../../components/CheckoutStepsBar';
 import { useApp } from '../../context/AppContext';
 import { Colors, Fonts, Radii } from '../../theme/tokens';
 import { RootStackParamList } from '../../types';
@@ -53,7 +55,7 @@ export const OrderSummaryScreen: React.FC<Props> = ({ navigation }) => {
           contentMaxWidth ? { maxWidth: contentMaxWidth, width: '100%', alignSelf: 'center' } : null,
         ]}
         showsVerticalScrollIndicator={false}>
-        <Text style={styles.eyebrow}>• STEP 3 OF 3 • FINAL VERIFICATION</Text>
+        <CheckoutStepsBar currentStep={3} />
         <Text style={styles.heading}>Review Your Order</Text>
         <Text style={styles.sub}>
           Please verify your atelier pieces, delivery coordinates, and payment details before
@@ -197,6 +199,7 @@ export const OrderSummaryScreen: React.FC<Props> = ({ navigation }) => {
             </View>
           ))}
         </View>
+        <AtelierFooter marginHorizontal={0} />
       </ScrollView>
 
       <View

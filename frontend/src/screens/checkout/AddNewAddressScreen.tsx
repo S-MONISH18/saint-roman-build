@@ -12,6 +12,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { LocateFixed, MapPin, Star } from 'lucide-react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { Images } from '../../assets';
+import { AtelierFooter } from '../../components/AtelierFooter';
 import { AtelierHeader } from '../../components/AtelierHeader';
 import { MobileFormView } from '../../components/MobileFormView';
 import { useApp } from '../../context/AppContext';
@@ -315,6 +316,7 @@ export const AddNewAddressScreen: React.FC<Props> = ({ navigation, route }) => {
         <TouchableOpacity style={styles.cancelBtn} onPress={() => navigation.goBack()}>
           <Text style={styles.cancelText}>CANCEL & GO BACK</Text>
         </TouchableOpacity>
+        <AtelierFooter marginHorizontal={0} />
       </MobileFormView>
     </SafeAreaView>
   );

@@ -4,6 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Colors, Fonts, Radii } from '../theme/tokens';
 import { SmoothTransitionView } from '../utils/motion';
 import { useResponsive } from '../utils/responsive';
+import { AtelierFooter } from './AtelierFooter';
 import { AtelierHeader } from './AtelierHeader';
 
 interface MaisonCareStatusPageProps {
@@ -101,9 +102,7 @@ export const MaisonCareStatusPage: React.FC<MaisonCareStatusPageProps> = ({
             ) : null}
           </View>
 
-          <Text style={styles.footerTag} maxFontSizeMultiplier={1.15}>
-            SAINT ROMAN • HAUTE ATELIER
-          </Text>
+          <AtelierFooter marginHorizontal={0} showActions={false} />
         </SmoothTransitionView>
       </ScrollView>
     </SafeAreaView>

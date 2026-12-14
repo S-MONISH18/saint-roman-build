@@ -3,6 +3,7 @@ import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-nati
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Bell, Check, ChevronRight, Gift, Heart, ShoppingBag, Sparkles, Tag, Truck } from 'lucide-react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
+import { AtelierFooter } from '../../components/AtelierFooter';
 import { AtelierHeader } from '../../components/AtelierHeader';
 import { useApp } from '../../context/AppContext';
 import { Colors, Fonts, Radii } from '../../theme/tokens';
@@ -152,6 +153,7 @@ export const NotificationsScreen: React.FC<Props> = ({ navigation }) => {
             </>
           ) : null}
         </SmoothTransitionView>
+        <AtelierFooter marginHorizontal={0} />
         </View>
       </ScrollView>
     </SafeAreaView>
@@ -161,7 +163,7 @@ export const NotificationsScreen: React.FC<Props> = ({ navigation }) => {
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: Colors.bg },
   topActions: { paddingHorizontal: 16, paddingTop: 6, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: Colors.border },
-  tabsRow: { gap: 18, paddingBottom: 8 },
+  tabsRow: { flexGrow: 1, justifyContent: 'space-around', gap: 12, paddingBottom: 8 },
   tabBtn: { paddingVertical: 6, position: 'relative' },
   tabText: { fontFamily: Fonts.sans, fontSize: 11, fontWeight: '600', color: Colors.textMuted },
   tabTextActive: { color: Colors.textPrimary, fontWeight: '700' },

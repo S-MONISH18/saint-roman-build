@@ -124,11 +124,7 @@ export const CategoryListingScreen: React.FC<Props> = ({ navigation, route }) =>
 
   return (
     <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
-      <AtelierHeader
-        variant="back"
-        title={isPanties ? 'Categories' : pageTitle}
-        subtitle={isBras ? 'WOMENS' : 'SAINT ROMAN'}
-      />
+      <AtelierHeader variant="brand" />
       <ScrollView
         ref={scrollRef}
         showsVerticalScrollIndicator={false}

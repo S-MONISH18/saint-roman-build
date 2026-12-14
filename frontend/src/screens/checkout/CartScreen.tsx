@@ -20,6 +20,7 @@ import {
   X,
 } from 'lucide-react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
+import { AtelierFooter } from '../../components/AtelierFooter';
 import { AtelierHeader } from '../../components/AtelierHeader';
 import { MaisonCareStatusPage } from '../../components/MaisonCareBox';
 import { MobileFormView } from '../../components/MobileFormView';
@@ -370,6 +371,7 @@ export const CartScreen: React.FC<Props> = ({ navigation }) => {
             </View>
           ))}
         </View>
+        <AtelierFooter marginHorizontal={0} />
       </MobileFormView>
 
       {/* Sticky Checkout Bar */}
@@ -387,7 +389,7 @@ export const CartScreen: React.FC<Props> = ({ navigation }) => {
         </View>
         <TouchableOpacity
           style={styles.checkoutBtn}
-          onPress={() => navigation.navigate('Checkout')}>
+          onPress={() => navigation.navigate('SelectDeliveryAddress', { fromCheckout: true })}>
           <Text style={styles.checkoutText} maxFontSizeMultiplier={1.1}>CHECKOUT →</Text>
         </TouchableOpacity>
       </View>

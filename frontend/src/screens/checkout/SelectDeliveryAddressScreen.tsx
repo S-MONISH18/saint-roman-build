@@ -3,7 +3,9 @@ import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-nati
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Award, ChevronRight, Clock, MapPin, Pencil, Plus, Trash2 } from 'lucide-react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
+import { AtelierFooter } from '../../components/AtelierFooter';
 import { AtelierHeader } from '../../components/AtelierHeader';
+import { CheckoutStepsBar } from '../../components/CheckoutStepsBar';
 import { useApp } from '../../context/AppContext';
 import { Colors, Fonts, Radii } from '../../theme/tokens';
 import { RootStackParamList } from '../../types';
@@ -26,11 +28,10 @@ export const SelectDeliveryAddressScreen: React.FC<Props> = ({ navigation, route
           contentMaxWidth ? { maxWidth: contentMaxWidth, width: '100%', alignSelf: 'center' } : null,
         ]}
         showsVerticalScrollIndicator={false}>
-        <Text style={styles.stepText}>STEP 2 OF 3 • FULFILLMENT DESTINATION</Text>
-        <Text style={styles.heading}>Select Delivery Address</Text>
+        <CheckoutStepsBar currentStep={1} />
+        <Text style={styles.heading}>Delivery Address</Text>
         <Text style={styles.sub}>
-          Choose your preferred atelier dispatch address for complimentary white-glove valet
-          concierge.
+          Choose where you want your order delivered.
         </Text>
 
         <TouchableOpacity
@@ -128,6 +129,7 @@ export const SelectDeliveryAddressScreen: React.FC<Props> = ({ navigation, route
             </Text>
           </View>
         </View>
+        <AtelierFooter marginHorizontal={0} />
       </ScrollView>
 
       {activeAddr ? (
@@ -151,7 +153,9 @@ export const SelectDeliveryAddressScreen: React.FC<Props> = ({ navigation, route
                 ? navigation.navigate('DeliveryMethodSelection')
                 : navigation.goBack()
             }>
-            <Text style={styles.primaryBtnText}>DELIVER TO THIS ADDRESS →</Text>
+            <Text style={styles.primaryBtnText}>
+              {route.params?.fromCheckout ? 'CONTINUE TO DELIVERY →' : 'USE THIS ADDRESS →'}
+            </Text>
           </TouchableOpacity>
         </View>
       ) : null}
@@ -163,6 +167,9 @@ const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: Colors.bg },
   scroll: { padding: 16, paddingBottom: 24 },
   stepText: { fontFamily: Fonts.sans, fontSize: 10, letterSpacing: 1, fontWeight: '700', color: Colors.gold },
+  progressBar: { flexDirection: 'row', gap: 6, marginTop: 10, marginBottom: 14 },
+  progFill: { flex: 1, height: 3, borderRadius: 2, backgroundColor: Colors.obsidian },
+  progTrack: { flex: 1, height: 3, borderRadius: 2, backgroundColor: Colors.borderStrong },
   heading: { fontFamily: Fonts.serif, fontSize: 25, color: Colors.textPrimary, marginTop: 4 },
   sub: { fontFamily: Fonts.sans, fontSize: 12.5, color: Colors.textSecondary, lineHeight: 18, marginTop: 4, marginBottom: 16 },
   addCard: {

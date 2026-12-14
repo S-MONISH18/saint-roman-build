@@ -3,7 +3,9 @@ import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-nati
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MapPin, ShieldCheck, Truck } from 'lucide-react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
+import { AtelierFooter } from '../../components/AtelierFooter';
 import { AtelierHeader } from '../../components/AtelierHeader';
+import { CheckoutStepsBar } from '../../components/CheckoutStepsBar';
 import { DeliverySpeed, useApp } from '../../context/AppContext';
 import { Colors, Fonts, Radii } from '../../theme/tokens';
 import { RootStackParamList } from '../../types';
@@ -62,14 +64,9 @@ export const DeliveryMethodSelectionScreen: React.FC<Props> = ({ navigation }) =
           contentMaxWidth ? { maxWidth: contentMaxWidth, width: '100%', alignSelf: 'center' } : null,
         ]}
         showsVerticalScrollIndicator={false}>
-        <View style={styles.rowBetweenWrap}>
-          <Text style={styles.stepText}>STEP 2 OF 3 • DELIVERY SPEED</Text>
-          <View style={styles.fastPill}>
-            <Text style={styles.fastText}>FAST DELIVERY</Text>
-          </View>
-        </View>
-        <Text style={styles.heading}>Select Delivery Option</Text>
-        <Text style={styles.sub}>Choose your preferred delivery speed for your order.</Text>
+        <CheckoutStepsBar currentStep={2} />
+        <Text style={styles.heading}>Delivery Speed</Text>
+        <Text style={styles.sub}>Pick how fast you want your order delivered.</Text>
 
         {/* Delivering To */}
         {addr ? (
@@ -183,6 +180,7 @@ export const DeliveryMethodSelectionScreen: React.FC<Props> = ({ navigation }) =
             <Text style={styles.totalAmount}>₹{cartTotals.totalPayable.toLocaleString('en-IN')}</Text>
           </View>
         </SmoothTransitionView>
+        <AtelierFooter marginHorizontal={0} />
       </ScrollView>
 
       <View
@@ -197,7 +195,7 @@ export const DeliveryMethodSelectionScreen: React.FC<Props> = ({ navigation }) =
         </View>
         <TouchableOpacity
           style={styles.continueBtn}
-          onPress={() => navigation.navigate('PaymentMethod', { fromCheckout: true })}>
+          onPress={() => navigation.navigate('Checkout')}>
           <Text style={styles.continueText} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={1.1}>
             CONTINUE TO PAYMENT →
           </Text>
@@ -213,6 +211,9 @@ const styles = StyleSheet.create({
   rowBetween: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   rowBetweenWrap: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 6 },
   stepText: { fontFamily: Fonts.sans, fontSize: 10, letterSpacing: 1, fontWeight: '700', color: Colors.gold },
+  progressBar: { flexDirection: 'row', gap: 6, marginTop: 10, marginBottom: 14 },
+  progFill: { flex: 1, height: 3, borderRadius: 2, backgroundColor: Colors.obsidian },
+  progTrack: { flex: 1, height: 3, borderRadius: 2, backgroundColor: Colors.borderStrong },
   fastPill: { backgroundColor: Colors.surfaceSand, paddingHorizontal: 10, paddingVertical: 4, borderRadius: Radii.pill },
   fastText: { fontFamily: Fonts.sans, fontSize: 9.5, fontWeight: '700', color: Colors.gold },
   heading: { fontFamily: Fonts.serif, fontSize: 25, color: Colors.textPrimary, marginTop: 4 },

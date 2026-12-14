@@ -10,7 +10,9 @@ import {
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CreditCard, Landmark, MapPin, ShieldCheck, ShoppingBag, Ticket, Wallet, X } from 'lucide-react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
+import { AtelierFooter } from '../../components/AtelierFooter';
 import { AtelierHeader } from '../../components/AtelierHeader';
+import { CheckoutStepsBar } from '../../components/CheckoutStepsBar';
 import { MobileFormView } from '../../components/MobileFormView';
 import { useApp } from '../../context/AppContext';
 import { COUPONS } from '../../data/catalog';
@@ -33,8 +35,15 @@ export const CheckoutScreen: React.FC<Props> = ({ navigation }) => {
     applyPromoCode,
     paymentMethods,
     selectedPaymentId,
+    deliverySpeed,
     placeOrder,
   } = useApp();
+  const speedLabel =
+    deliverySpeed === 'standard'
+      ? 'Standard Delivery (3–5 Days • FREE)'
+      : deliverySpeed === 'sameday'
+      ? 'Same-Day Delivery (Today by 9 PM • ₹350)'
+      : 'Express Delivery (1–2 Days • ₹199)';
 
   const [minimizeItems, setMinimizeItems] = useState(false);
   const [passcodeInput, setPasscodeInput] = useState(appliedPromoCode || 'ELLORA500');
@@ -83,16 +92,12 @@ export const CheckoutScreen: React.FC<Props> = ({ navigation }) => {
           styles.scroll,
           contentMaxWidth ? { maxWidth: contentMaxWidth, width: '100%', alignSelf: 'center' } : null,
         ]}>
-        <Text style={styles.stepText}>STEP 3 OF 3 • FINAL VERIFICATION</Text>
+        <CheckoutStepsBar currentStep={3} />
         <View style={styles.rowBetween}>
-          <Text style={styles.heading}>Secure Checkout</Text>
-          <Text style={styles.maisonEdit}>MAISON EDIT</Text>
+          <Text style={styles.heading}>Review &amp; Pay</Text>
+          <Text style={styles.maisonEdit}>STEP 3 OF 3</Text>
         </View>
-        <View style={styles.progressBar}>
-          <View style={styles.progFill} />
-          <View style={styles.progFill} />
-          <View style={styles.progFill} />
-        </View>
+        <Text style={styles.subText}>Check your address, delivery speed, and payment method.</Text>
 
         {/* Address */}
         {addr ? (
@@ -118,8 +123,11 @@ export const CheckoutScreen: React.FC<Props> = ({ navigation }) => {
               {addr.house}, {addr.street}, {addr.city}, {addr.state} — {addr.postalCode}
             </Text>
             <Text style={styles.phoneText}>{addr.phone}</Text>
-            <View style={styles.noteBox}>
-              <Text style={styles.noteText}>White-glove discreet handoff to lobby concierge</Text>
+            <View style={styles.speedRow}>
+              <Text style={styles.speedText} numberOfLines={1}>{speedLabel}</Text>
+              <TouchableOpacity onPress={() => navigation.navigate('DeliveryMethodSelection')}>
+                <Text style={styles.changeLink}>CHANGE</Text>
+              </TouchableOpacity>
             </View>
           </View>
         ) : null}
@@ -289,38 +297,27 @@ export const CheckoutScreen: React.FC<Props> = ({ navigation }) => {
             <Text style={styles.sumVal}>₹{cartTotals.bagSubtotal.toLocaleString('en-IN')}</Text>
           </View>
           <View style={styles.sumRow}>
-            <Text style={styles.sumLabel}>Privilege Passcode</Text>
+            <Text style={styles.sumLabel}>Promo Discount</Text>
             <Text style={styles.sumGold}>-₹{cartTotals.promoDiscount.toLocaleString('en-IN')}</Text>
           </View>
           <View style={styles.sumRow}>
-            <Text style={styles.sumLabel}>White-Glove Archival Valet</Text>
+            <Text style={styles.sumLabel}>Delivery Fee</Text>
             <Text style={styles.sumGold}>
               {cartTotals.deliveryFee === 0 ? 'FREE' : `₹${cartTotals.deliveryFee}`}
             </Text>
           </View>
           <View style={styles.sumRow}>
-            <Text style={styles.sumLabel}>Goods & Services Tax (12% Included)</Text>
-            <Text style={styles.sumVal}>₹0 (Included)</Text>
+            <Text style={styles.sumLabel}>Taxes (GST Included)</Text>
+            <Text style={styles.sumVal}>Included</Text>
           </View>
           <View style={styles.divider} />
           <View style={styles.rowBetween}>
-            <Text style={styles.totalPayLabel}>TOTAL PAYABLE</Text>
+            <Text style={styles.totalPayLabel}>TOTAL TO PAY</Text>
             <Text style={styles.totalPayVal}>₹{cartTotals.totalPayable.toLocaleString('en-IN')}</Text>
           </View>
         </View>
 
-        {/* Maison Care Guarantee */}
-        <View style={styles.careCard}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 6 }}>
-            <ShieldCheck size={15} color={Colors.gold} />
-            <Text style={styles.cardLabel}>MAISON CARE GUARANTEE</Text>
-          </View>
-          <Text style={styles.careCopy}>
-            Every piece is meticulously hand-inspected under studio illumination before being
-            preserved in delicate tissue paper. Complimentary 14-day seamless doorstep size
-            adjustments.
-          </Text>
-        </View>
+        <AtelierFooter marginHorizontal={0} />
       </MobileFormView>
 
       <View
@@ -354,6 +351,19 @@ const styles = StyleSheet.create({
   rowBetween: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   rowBetweenWrap: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
   heading: { fontFamily: Fonts.serif, fontSize: 24, color: Colors.textPrimary, marginTop: 4 },
+  subText: { fontFamily: Fonts.sans, fontSize: 12.5, color: Colors.textSecondary, marginTop: 4, marginBottom: 14 },
+  speedRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    gap: 8,
+    backgroundColor: Colors.surfaceSand,
+    borderRadius: Radii.md,
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+    marginTop: 10,
+  },
+  speedText: { flex: 1, fontFamily: Fonts.sans, fontSize: 11.5, fontWeight: '600', color: Colors.textPrimary },
   maisonEdit: { fontFamily: Fonts.sans, fontSize: 10, letterSpacing: 1, color: Colors.textMuted },
   progressBar: { flexDirection: 'row', gap: 6, marginVertical: 14 },
   progFill: { flex: 1, height: 2.5, backgroundColor: Colors.obsidian, borderRadius: 2 },
