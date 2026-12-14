@@ -3,6 +3,7 @@ import {
   Image,
   Modal,
   ScrollView,
+  Share,
   StyleSheet,
   Text,
   TouchableOpacity,
@@ -17,12 +18,14 @@ import {
   Heart,
   Pencil,
   Ruler,
+  Share2,
   ShoppingBag,
   Sparkles,
   Star,
   Zap,
 } from 'lucide-react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
+import { AtelierFooter } from '../../components/AtelierFooter';
 import { AtelierHeader } from '../../components/AtelierHeader';
 import { BottomNavBar } from '../../components/BottomNavBar';
 import { ProductCard } from '../../components/ProductCard';
@@ -124,6 +127,17 @@ export const ProductDetailsScreen: React.FC<Props> = ({ navigation, route }) => 
     navigation.navigate('Cart');
   };
 
+  const handleShare = async () => {
+    try {
+      await Share.share({
+        title: `${product.brand} — ${product.title}`,
+        message: `${product.brand} ${product.title} • ₹${product.price.toLocaleString('en-IN')}\n${product.description}`,
+      });
+    } catch {
+      // Ignore user-cancelled share sheet
+    }
+  };
+
   return (
     <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
       <AtelierHeader variant="back" title="Products" showSearch showBell showBag />
@@ -170,6 +184,13 @@ export const ProductDetailsScreen: React.FC<Props> = ({ navigation, route }) => 
             </TouchableOpacity>
             <TouchableOpacity style={styles.heroCircle} onPress={() => setStudio360Open(true)}>
               <Eye size={17} color={Colors.textPrimary} />
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={styles.heroCircle}
+              onPress={handleShare}
+              accessibilityRole="button"
+              accessibilityLabel={`Share ${product.title}`}>
+              <Share2 size={17} color={Colors.textPrimary} />
             </TouchableOpacity>
           </View>
         </View>
@@ -249,7 +270,18 @@ export const ProductDetailsScreen: React.FC<Props> = ({ navigation, route }) => 
           <View style={styles.colorRow}>
             {product.colors.map(c => {
               const active = selectedColor.name === c.name;
-              return (
+              const handleShare = async () => {
+    try {
+      await Share.share({
+        title: `${product.brand} — ${product.title}`,
+        message: `${product.brand} ${product.title} • ₹${product.price.toLocaleString('en-IN')}\n${product.description}`,
+      });
+    } catch {
+      // Ignore user-cancelled share sheet
+    }
+  };
+
+  return (
                 <TouchableOpacity
                   key={c.name}
                   style={[styles.colorOuter, active && styles.colorOuterActive]}
@@ -282,7 +314,18 @@ export const ProductDetailsScreen: React.FC<Props> = ({ navigation, route }) => 
               const active = selectedSize === sz;
               const isPopular = sz === product.popularSize;
               const isWaitlist = sz === '38D';
-              return (
+              const handleShare = async () => {
+    try {
+      await Share.share({
+        title: `${product.brand} — ${product.title}`,
+        message: `${product.brand} ${product.title} • ₹${product.price.toLocaleString('en-IN')}\n${product.description}`,
+      });
+    } catch {
+      // Ignore user-cancelled share sheet
+    }
+  };
+
+  return (
                 <TouchableOpacity
                   key={sz}
                   style={[
@@ -319,7 +362,18 @@ export const ProductDetailsScreen: React.FC<Props> = ({ navigation, route }) => 
           </Text>
           {accordions.map(acc => {
             const isOpen = openAcc === acc.key;
-            return (
+            const handleShare = async () => {
+    try {
+      await Share.share({
+        title: `${product.brand} — ${product.title}`,
+        message: `${product.brand} ${product.title} • ₹${product.price.toLocaleString('en-IN')}\n${product.description}`,
+      });
+    } catch {
+      // Ignore user-cancelled share sheet
+    }
+  };
+
+  return (
               <TouchableOpacity
                 key={acc.key}
                 style={styles.accCard}
@@ -474,6 +528,7 @@ export const ProductDetailsScreen: React.FC<Props> = ({ navigation, route }) => 
             </ScrollView>
           </>
         ) : null}
+        <AtelierFooter />
       </ScrollView>
 
       {/* Sticky Action Bar */}

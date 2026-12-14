@@ -5,6 +5,7 @@ import { SlidersHorizontal, Truck } from 'lucide-react-native';
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { Images } from '../../assets';
+import { AtelierFooter } from '../../components/AtelierFooter';
 import { AtelierHeader } from '../../components/AtelierHeader';
 import { ProductCard } from '../../components/ProductCard';
 import { SegmentTabs } from '../../components/SegmentTabs';
@@ -91,12 +92,31 @@ export const OfferScreen: React.FC<OfferScreenProps> = ({
       ]}>
         {/* Spotlight */}
         <View style={styles.spotlightCard}>
-          <Image
-            source={Images.offerSpotlightEmerald}
-            style={[styles.spotlightImg, { height: spotlightHeight }]}
-            resizeMode="cover"
-            fadeDuration={0}
-          />
+          <View style={styles.spotlightImgWrap}>
+            <Image
+              source={Images.prodEmeraldSlipGown}
+              style={[styles.spotlightImg, { height: spotlightHeight }]}
+              resizeMode="cover"
+              fadeDuration={0}
+            />
+            <View style={styles.spotlightScrim} />
+            <View style={styles.spotlightBadges}>
+              <View style={styles.spotBadgeDark}>
+                <Text style={styles.spotBadgeText} maxFontSizeMultiplier={1.1}>CURATOR&apos;S SPOTLIGHT</Text>
+              </View>
+              <View style={styles.spotBadgeDark}>
+                <Text style={styles.spotBadgeText} maxFontSizeMultiplier={1.1}>40% OFF</Text>
+              </View>
+            </View>
+            <View style={styles.spotlightFooterOverlay}>
+              <Text style={styles.spotFooterLabel} numberOfLines={1} maxFontSizeMultiplier={1.1}>
+                MULBERRY SILK ATELIER ARCHIVE
+              </Text>
+              <Text style={styles.spotFooterRating} maxFontSizeMultiplier={1.1}>
+                ★ 4.9 (128)
+              </Text>
+            </View>
+          </View>
           <View style={styles.spotlightBody}>
             <View style={styles.rowBetween}>
               <View style={styles.flexOne}>
@@ -254,6 +274,8 @@ export const OfferScreen: React.FC<OfferScreenProps> = ({
             ))}
           </View>
         </View>
+
+        <AtelierFooter />
       </ScrollView>
   );
 
@@ -361,4 +383,96 @@ const styles = StyleSheet.create({
   silIdx: { fontFamily: Fonts.sans, fontSize: 8.5, letterSpacing: 0.8, color: Colors.textMuted, marginBottom: 4 },
   silName: { fontFamily: Fonts.serif, fontSize: 13.5, color: Colors.textPrimary, marginBottom: 4 },
   silFrom: { fontFamily: Fonts.sans, fontSize: 10.5, fontWeight: '700', color: Colors.gold },
+  spotlightImgWrap: { position: 'relative', overflow: 'hidden' },
+  spotlightScrim: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    backgroundColor: 'rgba(18, 16, 14, 0.25)',
+  },
+  spotlightBadges: {
+    position: 'absolute',
+    top: 12,
+    left: 12,
+    flexDirection: 'row',
+    gap: 6,
+  },
+  spotBadgeDark: {
+    backgroundColor: Colors.obsidian,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: Radii.pill,
+  },
+  spotBadgeText: {
+    fontFamily: Fonts.sans,
+    fontSize: 9.5,
+    fontWeight: '700',
+    letterSpacing: 0.7,
+    color: Colors.white,
+  },
+  spotlightFooterOverlay: {
+    position: 'absolute',
+    left: 14,
+    right: 14,
+    bottom: 12,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  spotFooterLabel: {
+    fontFamily: Fonts.sans,
+    fontSize: 10,
+    fontWeight: '700',
+    letterSpacing: 0.9,
+    color: Colors.white,
+  },
+  spotFooterRating: {
+    fontFamily: Fonts.sans,
+    fontSize: 10.5,
+    fontWeight: '700',
+    color: Colors.goldBright,
+  },
+  offerFooter: {
+    marginTop: 22,
+    marginHorizontal: 16,
+    backgroundColor: Colors.surfaceSand,
+    borderRadius: Radii.lg,
+    paddingVertical: 18,
+    paddingHorizontal: 14,
+    alignItems: 'center',
+  },
+  footerStarsRow: { flexDirection: 'row', gap: 4, marginBottom: 8 },
+  footerHeadline: {
+    fontFamily: Fonts.sans,
+    fontSize: 10,
+    fontWeight: '700',
+    letterSpacing: 0.8,
+    color: Colors.textPrimary,
+    textAlign: 'center',
+    marginBottom: 6,
+  },
+  footerSub: {
+    fontFamily: Fonts.sans,
+    fontSize: 9,
+    letterSpacing: 0.7,
+    color: Colors.textSecondary,
+    textAlign: 'center',
+    lineHeight: 14,
+    marginBottom: 12,
+  },
+  footerLinkBtn: {
+    backgroundColor: Colors.white,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: Radii.pill,
+  },
+  footerLinkText: {
+    fontFamily: Fonts.sans,
+    fontSize: 9.5,
+    fontWeight: '700',
+    letterSpacing: 0.8,
+    color: Colors.obsidian,
+  },
 });

@@ -4,6 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { Images } from '../../assets';
+import { AtelierFooter } from '../../components/AtelierFooter';
 import { AtelierHeader } from '../../components/AtelierHeader';
 import { ProductCard } from '../../components/ProductCard';
 import { SegmentTabs } from '../../components/SegmentTabs';
@@ -61,7 +62,22 @@ export const MenCollectionScreen: React.FC<MenCollectionProps> = ({
           activeOpacity={0.92}
           style={[styles.heroWrap, { height: heroHeight }]}
           onPress={() => navigation.navigate('CategoryListing', { category: 'men', title: "Men's Atelier" })}>
-          <Image source={Images.menHero} style={styles.heroImg} resizeMode="cover" fadeDuration={0} />
+          <Image source={Images.prodMenSilkPajamaShirt} style={styles.heroImg} resizeMode="cover" fadeDuration={0} />
+          <View style={styles.heroScrim} />
+          <View style={styles.heroOverlay}>
+            <Text style={styles.heroEyebrow} maxFontSizeMultiplier={1.15}>
+              THE GENTLEMEN&apos;S ATELIER
+            </Text>
+            <Text style={styles.heroTitle} maxFontSizeMultiplier={1.15}>
+              Redefining{'\n'}Modern Elegance.
+            </Text>
+            <Text style={styles.heroSub} numberOfLines={2} maxFontSizeMultiplier={1.15}>
+              Where timeless craftsmanship meets contemporary masculine poise.
+            </Text>
+            <View style={styles.heroCtaPill}>
+              <Text style={styles.heroCtaText} maxFontSizeMultiplier={1.1}>EXPLORE COLLECTION →</Text>
+            </View>
+          </View>
         </TouchableOpacity>
 
         <View style={styles.pad}>
@@ -93,38 +109,70 @@ export const MenCollectionScreen: React.FC<MenCollectionProps> = ({
           <TouchableOpacity
             style={[styles.wideCat, { height: wideHeight }]}
             onPress={() => navigation.navigate('CategoryListing', { category: 'men', title: 'Shirts' })}>
-            <Image source={Images.menCatShirts} style={styles.wideImg} resizeMode="cover" fadeDuration={0} />
+            <Image source={Images.prodMenSilkPajamaShirt} style={styles.wideImg} resizeMode="cover" fadeDuration={0} />
+            <View style={styles.catScrim} />
+            <View style={styles.catCountPill}><Text style={styles.catCountText}>32 STYLES</Text></View>
+            <View style={styles.catOverlay}>
+              <Text style={styles.catOverlayTitle}>Shirts</Text>
+              <Text style={styles.catOverlaySub} numberOfLines={1}>Refined Everyday Dressing</Text>
+            </View>
           </TouchableOpacity>
 
           <View style={styles.twoCol}>
             <TouchableOpacity
               style={styles.halfCat}
               onPress={() => navigation.navigate('CategoryListing', { category: 'men', title: 'T-Shirts' })}>
-              <Image source={Images.menCatTshirts} style={[styles.halfImg, { height: halfHeight }]} resizeMode="cover" fadeDuration={0} />
+              <Image source={Images.prodOnyxBalconyBra} style={[styles.halfImg, { height: halfHeight }]} resizeMode="cover" fadeDuration={0} />
+              <View style={styles.catScrim} />
+              <View style={styles.catOverlay}>
+                <Text style={styles.catOverlayTitleSmall}>T-Shirts</Text>
+                <Text style={styles.catOverlaySub} numberOfLines={1}>Supima Cotton</Text>
+              </View>
             </TouchableOpacity>
             <TouchableOpacity
               style={styles.halfCat}
               onPress={() => navigation.navigate('CategoryListing', { category: 'men', title: 'Trousers' })}>
-              <Image source={Images.menCatTrousers} style={[styles.halfImg, { height: halfHeight }]} resizeMode="cover" fadeDuration={0} />
+              <Image source={Images.prodMenSilkPajamaShirt} style={[styles.halfImg, { height: halfHeight }]} resizeMode="cover" fadeDuration={0} />
+              <View style={styles.catScrim} />
+              <View style={styles.catOverlay}>
+                <Text style={styles.catOverlayTitleSmall}>Trousers</Text>
+                <Text style={styles.catOverlaySub} numberOfLines={1}>Modern Tailoring</Text>
+              </View>
             </TouchableOpacity>
           </View>
 
           <TouchableOpacity
             style={[styles.wideCatShort, { height: wideShortHeight }]}
             onPress={() => navigation.navigate('CategoryListing', { category: 'men', title: 'Innerwear' })}>
-            <Image source={Images.menCatInnerwear} style={styles.wideImg} resizeMode="cover" fadeDuration={0} />
+            <Image source={Images.prodOnyxBalconyBra} style={styles.wideImg} resizeMode="cover" fadeDuration={0} />
+            <View style={styles.catScrim} />
+            <View style={styles.catCountPill}><Text style={styles.catCountText}>14 STYLES</Text></View>
+            <View style={styles.catOverlay}>
+              <Text style={styles.catOverlayTitle}>Innerwear</Text>
+              <Text style={styles.catOverlaySub} numberOfLines={1}>Second-Skin Micro-Modal Essentials</Text>
+            </View>
           </TouchableOpacity>
 
           <View style={styles.twoCol}>
             <TouchableOpacity
               style={styles.halfCat}
               onPress={() => navigation.navigate('CategoryListing', { category: 'men', title: 'Jeans' })}>
-              <Image source={Images.menCatJeans} style={[styles.halfImg, { height: halfHeight }]} resizeMode="cover" fadeDuration={0} />
+              <Image source={Images.prodMenSilkPajamaShirt} style={[styles.halfImg, { height: halfHeight }]} resizeMode="cover" fadeDuration={0} />
+              <View style={styles.catScrim} />
+              <View style={styles.catOverlay}>
+                <Text style={styles.catOverlayTitleSmall}>Denim</Text>
+                <Text style={styles.catOverlaySub} numberOfLines={1}>Selvedge Cut</Text>
+              </View>
             </TouchableOpacity>
             <TouchableOpacity
               style={styles.halfCat}
               onPress={() => navigation.navigate('CategoryListing', { category: 'men', title: 'Nightwear' })}>
-              <Image source={Images.menCatNightwear} style={[styles.halfImg, { height: halfHeight }]} resizeMode="cover" fadeDuration={0} />
+              <Image source={Images.prodMenSilkPajamaShirt} style={[styles.halfImg, { height: halfHeight }]} resizeMode="cover" fadeDuration={0} />
+              <View style={styles.catScrim} />
+              <View style={styles.catOverlay}>
+                <Text style={styles.catOverlayTitleSmall}>Nightwear</Text>
+                <Text style={styles.catOverlaySub} numberOfLines={1}>Mulberry Silk</Text>
+              </View>
             </TouchableOpacity>
           </View>
 
@@ -132,12 +180,22 @@ export const MenCollectionScreen: React.FC<MenCollectionProps> = ({
             <TouchableOpacity
               style={styles.halfCat}
               onPress={() => navigation.navigate('CategoryListing', { category: 'men', title: 'Loungewear' })}>
-              <Image source={Images.menCatLoungewear} style={[styles.halfImg, { height: halfHeight }]} resizeMode="cover" fadeDuration={0} />
+              <Image source={Images.prodAuraKimonoRobe} style={[styles.halfImg, { height: halfHeight }]} resizeMode="cover" fadeDuration={0} />
+              <View style={styles.catScrim} />
+              <View style={styles.catOverlay}>
+                <Text style={styles.catOverlayTitleSmall}>Loungewear</Text>
+                <Text style={styles.catOverlaySub} numberOfLines={1}>Relaxed Drape</Text>
+              </View>
             </TouchableOpacity>
             <TouchableOpacity
               style={styles.halfCat}
               onPress={() => navigation.navigate('CategoryListing', { category: 'men', title: 'Activewear' })}>
-              <Image source={Images.menCatActivewear} style={[styles.halfImg, { height: halfHeight }]} resizeMode="cover" fadeDuration={0} />
+              <Image source={Images.prodOnyxBalconyBra} style={[styles.halfImg, { height: halfHeight }]} resizeMode="cover" fadeDuration={0} />
+              <View style={styles.catScrim} />
+              <View style={styles.catOverlay}>
+                <Text style={styles.catOverlayTitleSmall}>Activewear</Text>
+                <Text style={styles.catOverlaySub} numberOfLines={1}>Breathable Move</Text>
+              </View>
             </TouchableOpacity>
           </View>
         </View>
@@ -164,6 +222,7 @@ export const MenCollectionScreen: React.FC<MenCollectionProps> = ({
             />
           ))}
         </ScrollView>
+        <AtelierFooter />
       </ScrollView>
   );
 
@@ -213,4 +272,101 @@ const styles = StyleSheet.create({
   flexOnePad: { flex: 1, paddingRight: 10 },
   viewAll: { fontFamily: Fonts.sans, fontSize: 10.5, fontWeight: '700', color: Colors.textPrimary },
   slider: { paddingHorizontal: 16, gap: 12, paddingTop: 8 },
+  heroScrim: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    backgroundColor: 'rgba(18, 16, 14, 0.44)',
+  },
+  heroOverlay: {
+    position: 'absolute',
+    left: 18,
+    right: 18,
+    bottom: 18,
+  },
+  heroEyebrow: {
+    fontFamily: Fonts.sans,
+    fontSize: 9.5,
+    fontWeight: '700',
+    letterSpacing: 1.2,
+    color: Colors.goldBright,
+    marginBottom: 6,
+  },
+  heroTitle: {
+    fontFamily: Fonts.serif,
+    fontSize: 24,
+    lineHeight: 29,
+    color: Colors.white,
+    marginBottom: 6,
+  },
+  heroSub: {
+    fontFamily: Fonts.sans,
+    fontSize: 12,
+    lineHeight: 17,
+    color: 'rgba(255, 255, 255, 0.9)',
+    marginBottom: 12,
+  },
+  heroCtaPill: {
+    alignSelf: 'flex-start',
+    backgroundColor: Colors.white,
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    borderRadius: Radii.pill,
+  },
+  heroCtaText: {
+    fontFamily: Fonts.sans,
+    fontSize: 10.5,
+    fontWeight: '700',
+    letterSpacing: 0.9,
+    color: Colors.obsidian,
+  },
+  catScrim: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    backgroundColor: 'rgba(18, 16, 14, 0.42)',
+  },
+  catCountPill: {
+    position: 'absolute',
+    top: 12,
+    right: 12,
+    backgroundColor: Colors.white,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: Radii.pill,
+  },
+  catCountText: {
+    fontFamily: Fonts.sans,
+    fontSize: 9.5,
+    fontWeight: '700',
+    letterSpacing: 0.7,
+    color: Colors.obsidian,
+  },
+  catOverlay: {
+    position: 'absolute',
+    left: 14,
+    right: 14,
+    bottom: 14,
+  },
+  catOverlayTitle: {
+    fontFamily: Fonts.serif,
+    fontSize: 20,
+    color: Colors.white,
+    marginBottom: 2,
+  },
+  catOverlayTitleSmall: {
+    fontFamily: Fonts.serif,
+    fontSize: 16,
+    color: Colors.white,
+    marginBottom: 2,
+  },
+  catOverlaySub: {
+    fontFamily: Fonts.sans,
+    fontSize: 11,
+    color: 'rgba(255, 255, 255, 0.88)',
+  },
 });

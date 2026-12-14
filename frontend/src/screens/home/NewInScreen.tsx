@@ -5,6 +5,7 @@ import { Headphones } from 'lucide-react-native';
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { Images } from '../../assets';
+import { AtelierFooter } from '../../components/AtelierFooter';
 import { AtelierHeader } from '../../components/AtelierHeader';
 import { ProductCard } from '../../components/ProductCard';
 import { SegmentTabs } from '../../components/SegmentTabs';
@@ -79,12 +80,23 @@ export const NewInScreen: React.FC<NewInScreenProps> = ({
             activeOpacity={0.92}
             style={styles.storyCard}
             onPress={() => navigation.navigate('ProductDetails', { productId: 'champagne-mulberry-slip' })}>
-            <Image
-              source={Images.exploreHero}
-              style={[styles.storyImg, { height: storyHeight }]}
-              resizeMode="cover"
-              fadeDuration={0}
-            />
+            <View style={styles.storyMediaWrap}>
+              <Image
+                source={Images.prodAuraKimonoRobe}
+                style={[styles.storyImg, { height: storyHeight }]}
+                resizeMode="cover"
+                fadeDuration={0}
+              />
+              <View style={styles.storyScrim} />
+              <View style={styles.storyOverlay}>
+                <Text style={styles.storyEyebrow} maxFontSizeMultiplier={1.15}>
+                  THE LATEST FROM SAINT ROMAN
+                </Text>
+                <Text style={styles.storyOverlayTitle} maxFontSizeMultiplier={1.15}>
+                  New Season. New Expressions.
+                </Text>
+              </View>
+            </View>
             <View style={styles.storyBody}>
               <Text style={styles.storyCopy}>
                 Where delicate French Chantilly lace meets fluid 22-momme Mulberry silk. Unrivalled
@@ -179,6 +191,7 @@ export const NewInScreen: React.FC<NewInScreenProps> = ({
             </TouchableOpacity>
           </View>
         </View>
+        <AtelierFooter />
       </ScrollView>
   );
 
@@ -245,4 +258,33 @@ const styles = StyleSheet.create({
   conciergeSub: { fontFamily: Fonts.sans, fontSize: 12.5, color: Colors.textSecondary, textAlign: 'center', lineHeight: 18, marginVertical: 10 },
   stylistBtn: { backgroundColor: Colors.obsidian, paddingHorizontal: 24, paddingVertical: 13, borderRadius: Radii.pill, marginTop: 4 },
   stylistBtnText: { fontFamily: Fonts.sans, fontSize: 11, fontWeight: '700', letterSpacing: 1.1, color: Colors.white },
+  storyMediaWrap: { position: 'relative', overflow: 'hidden' },
+  storyScrim: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    backgroundColor: 'rgba(18, 16, 14, 0.42)',
+  },
+  storyOverlay: {
+    position: 'absolute',
+    left: 16,
+    right: 16,
+    bottom: 16,
+  },
+  storyEyebrow: {
+    fontFamily: Fonts.sans,
+    fontSize: 9.5,
+    fontWeight: '700',
+    letterSpacing: 1.2,
+    color: Colors.goldBright,
+    marginBottom: 4,
+  },
+  storyOverlayTitle: {
+    fontFamily: Fonts.serif,
+    fontSize: 22,
+    lineHeight: 27,
+    color: Colors.white,
+  },
 });

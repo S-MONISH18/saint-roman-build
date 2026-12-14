@@ -3,11 +3,12 @@ import { ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ArrowLeft, ArrowUpDown, Camera, Mic, Search, ShoppingBag, SlidersHorizontal, User, X } from 'lucide-react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
+import { AtelierFooter } from '../../components/AtelierFooter';
 import { ProductCard } from '../../components/ProductCard';
 import { useApp } from '../../context/AppContext';
 import { Colors, Fonts, Radii } from '../../theme/tokens';
 import { RootStackParamList } from '../../types';
-import { applyProductFilters, countActiveFilters, EMPTY_FILTER } from '../../utils/filtering';
+import { applyProductFilters, countActiveFilters, EMPTY_FILTER, matchesProductQuery } from '../../utils/filtering';
 import { SmoothTransitionView } from '../../utils/motion';
 import { navigateToTab } from '../../utils/navigation';
 import { useResponsive } from '../../utils/responsive';
@@ -35,16 +36,9 @@ export const SearchResultsScreen: React.FC<Props> = ({ navigation, route }) => {
   const gridCellWidth = getGridItemWidth(32, 12);
 
   const queryMatches = useMemo(() => {
-    const q = query.trim().toLowerCase();
+    const q = query.trim();
     if (!q) return products;
-    return products.filter(
-      p =>
-        p.title.toLowerCase().includes(q) ||
-        p.fabric.toLowerCase().includes(q) ||
-        p.brand.toLowerCase().includes(q) ||
-        p.subcategory.toLowerCase().includes(q) ||
-        p.department.toLowerCase().includes(q),
-    );
+    return products.filter(p => matchesProductQuery(p, q));
   }, [products, query]);
 
   const tabCounts = useMemo(
@@ -122,8 +116,9 @@ export const SearchResultsScreen: React.FC<Props> = ({ navigation, route }) => {
               returnKeyType="search"
               onSubmitEditing={() => {
                 const clean = query.trim();
-                if (clean) addRecentSearch(clean);
-                if (clean.toLowerCase().includes('kids')) {
+                if (!clean) return;
+                addRecentSearch(clean);
+                if (!products.some(p => matchesProductQuery(p, clean))) {
                   navigation.replace('NoSearchResults', { query: clean });
                 }
               }}
@@ -151,11 +146,6 @@ export const SearchResultsScreen: React.FC<Props> = ({ navigation, route }) => {
           <Text style={styles.resultsHeadline}>
             Search Results for <Text style={styles.italicQuery}>&ldquo;{query}&rdquo;</Text>
           </Text>
-          <TouchableOpacity
-            style={styles.previewEmptyPill}
-            onPress={() => navigation.navigate('NoSearchResults', { query: 'silk kids' })}>
-            <Text style={styles.previewEmptyText}>PREVIEW EMPTY</Text>
-          </TouchableOpacity>
         </View>
 
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.tabsRow}>
@@ -235,6 +225,7 @@ export const SearchResultsScreen: React.FC<Props> = ({ navigation, route }) => {
           onPress={() => navigation.navigate('CategoryListing', { category: 'all', title: 'Silk Atelier' })}>
           <Text style={styles.discoverNextText} maxFontSizeMultiplier={1.15}>DISCOVER NEXT 12 PIECES</Text>
         </TouchableOpacity>
+        <AtelierFooter marginHorizontal={0} />
       </ScrollView>
 
       {cartTotals.itemCount > 0 ? (

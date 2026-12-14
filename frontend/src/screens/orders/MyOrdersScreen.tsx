@@ -3,6 +3,7 @@ import { Image, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View 
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Check, CheckCircle2, Clock, Copy, Navigation, Search, Truck, X } from 'lucide-react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
+import { AtelierFooter } from '../../components/AtelierFooter';
 import { AtelierHeader } from '../../components/AtelierHeader';
 import { MobileFormView } from '../../components/MobileFormView';
 import { useApp } from '../../context/AppContext';
@@ -243,6 +244,7 @@ export const MyOrdersScreen: React.FC<Props> = ({ navigation }) => {
           </View>
         ) : null}
         </SmoothTransitionView>
+        <AtelierFooter marginHorizontal={0} />
       </MobileFormView>
     </SafeAreaView>
   );

@@ -3,6 +3,7 @@ import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-nati
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Calendar, CheckCircle2 } from 'lucide-react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
+import { AtelierFooter } from '../../components/AtelierFooter';
 import { AtelierHeader } from '../../components/AtelierHeader';
 import { BustMeasureDiagram } from '../../components/SvgDiagrams';
 import { Colors, Fonts, Radii } from '../../theme/tokens';
@@ -275,6 +276,7 @@ export const FittingGuideScreen: React.FC<Props> = ({ navigation }) => {
             <Calendar size={15} color={Colors.obsidian} />
           </TouchableOpacity>
         </View>
+        <AtelierFooter marginHorizontal={0} />
       </ScrollView>
     </SafeAreaView>
   );

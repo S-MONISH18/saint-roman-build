@@ -106,3 +106,73 @@ export function applyProductFilters(
 
   return list;
 }
+
+/**
+ * Token-based product search matcher across title, fabric, category,
+ * subcategory, brand, department, description, and color names.
+ */
+export function matchesProductQuery(product: Product, query: string): boolean {
+  const tokens = query
+    .trim()
+    .toLowerCase()
+    .split(/\s+/)
+    .filter(Boolean);
+  if (tokens.length === 0) {
+    return true;
+  }
+
+  const haystack = [
+    product.title,
+    product.subtitle || '',
+    product.brand,
+    product.category,
+    product.subcategory,
+    product.department,
+    product.fabric,
+    product.description,
+    ...product.colors.map(c => c.name),
+  ]
+    .join(' ')
+    .toLowerCase();
+
+  return tokens.every(token => haystack.includes(token));
+}
+
+export interface SearchKeywordSuggestion {
+  label: string;
+  dept: string;
+}
+
+/**
+ * Builds real keyword suggestions from the catalog that are guaranteed
+ * to return at least one product when selected.
+ */
+export function getSearchSuggestions(
+  products: Product[],
+  query: string,
+  limit = 5,
+): SearchKeywordSuggestion[] {
+  const matches = products.filter(p => matchesProductQuery(p, query));
+  const pool = matches.length > 0 ? matches : products;
+  const seen = new Set<string>();
+  const suggestions: SearchKeywordSuggestion[] = [];
+
+  for (const p of pool) {
+    const candidates: SearchKeywordSuggestion[] = [
+      { label: p.subcategory, dept: `In ${p.department}` },
+      { label: p.title, dept: `In ${p.subcategory}` },
+    ];
+    for (const c of candidates) {
+      const key = c.label.toLowerCase();
+      if (!seen.has(key)) {
+        seen.add(key);
+        suggestions.push(c);
+        if (suggestions.length >= limit) {
+          return suggestions;
+        }
+      }
+    }
+  }
+
+  return suggestions;
+}

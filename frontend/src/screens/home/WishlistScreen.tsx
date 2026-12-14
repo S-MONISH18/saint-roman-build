@@ -4,6 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Heart } from 'lucide-react-native';
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { AtelierFooter } from '../../components/AtelierFooter';
 import { AtelierHeader } from '../../components/AtelierHeader';
 import { useApp } from '../../context/AppContext';
 import { Colors, Fonts, Radii } from '../../theme/tokens';
@@ -80,6 +81,7 @@ export const WishlistScreen: React.FC = () => {
           onPress={() => navigateToTab(navigation, 'Explore')}>
           <Text style={styles.continueText} maxFontSizeMultiplier={1.15}>CONTINUE DISCOVERING</Text>
         </TouchableOpacity>
+        <AtelierFooter marginHorizontal={0} />
       </ScrollView>
     </SafeAreaView>
   );

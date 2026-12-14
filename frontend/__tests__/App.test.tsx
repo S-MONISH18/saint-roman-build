@@ -12,6 +12,7 @@ import { AppProvider, useApp } from '../src/context/AppContext';
 import { PRODUCTS, COUPONS, DEFAULT_ORDERS } from '../src/data/catalog';
 import { SegmentTabs } from '../src/components/SegmentTabs';
 import { FitProfileScreen } from '../src/screens/account/FitProfileScreen';
+import { HomeScreen } from '../src/screens/home/HomeScreen';
 import { OfferScreen } from '../src/screens/home/OfferScreen';
 import { ProductDetailsScreen } from '../src/screens/shop/ProductDetailsScreen';
 import { applyProductFilters, countActiveFilters, EMPTY_FILTER } from '../src/utils/filtering';
@@ -245,6 +246,35 @@ test('ProductDetailsScreen displays BottomNavBar under the add-to-bag section', 
   for (const label of ['Home', 'Categories', 'Explore', 'Saved', 'Profile']) {
     const labelIdx = texts.lastIndexOf(label);
     expect(labelIdx).toBeGreaterThan(addToBagIdx);
+  }
+
+  await ReactTestRenderer.act(() => {
+    tree?.unmount();
+  });
+});
+
+test('HomeScreen images and banners are all interactive', async () => {
+  let tree: ReactTestRenderer.ReactTestRenderer | undefined;
+  await ReactTestRenderer.act(() => {
+    tree = ReactTestRenderer.create(
+      <SafeAreaProvider>
+        <AppProvider>
+          <NavigationContainer>
+            <HomeScreen />
+          </NavigationContainer>
+        </AppProvider>
+      </SafeAreaProvider>,
+    );
+  });
+
+  const touchables = tree!.root.findAllByType(TouchableOpacity);
+  const imageTouchables = touchables.filter(
+    node => node.findAll(n => String(n.type) === 'Image').length > 0,
+  );
+  // 4 story images + hero + autumn sleepwear + 2 split cards + autumn lace + 3 product cards + gifting = 13+
+  expect(imageTouchables.length).toBeGreaterThanOrEqual(13);
+  for (const t of imageTouchables) {
+    expect(typeof t.props.onPress).toBe('function');
   }
 
   await ReactTestRenderer.act(() => {

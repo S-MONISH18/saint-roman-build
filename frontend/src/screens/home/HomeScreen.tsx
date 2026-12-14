@@ -8,10 +8,11 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { ChevronLeft, ChevronRight, Sparkles, Star } from 'lucide-react-native';
+import { ArrowRight, ChevronLeft, ChevronRight, Sparkles } from 'lucide-react-native';
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { Images } from '../../assets';
+import { AtelierFooter } from '../../components/AtelierFooter';
 import { AtelierHeader } from '../../components/AtelierHeader';
 import { ProductCard } from '../../components/ProductCard';
 import { useApp } from '../../context/AppContext';
@@ -22,10 +23,10 @@ import { useResponsive } from '../../utils/responsive';
 
 const STORIES = [
   { id: 'offers', label: 'OFFERS', isIcon: true, img: null },
-  { id: 'winter', label: "WINTER '26", isIcon: false, img: Images.storyWinter },
-  { id: 'silk', label: 'SILK ATELIER', isIcon: false, img: Images.storySilk },
-  { id: 'couture', label: 'COUTURE', isIcon: false, img: Images.storyCouture },
-  { id: 'newin', label: 'NEW IN', isIcon: false, img: Images.storyNewin },
+  { id: 'winter', label: "WINTER '26", isIcon: false, img: Images.exploreSeasonalEdit },
+  { id: 'silk', label: 'SILK ATELIER', isIcon: false, img: Images.prodMulberrySlip },
+  { id: 'couture', label: 'COUTURE', isIcon: false, img: Images.braSavannahChantilly },
+  { id: 'newin', label: 'NEW IN', isIcon: false, img: Images.exploreJustDropped },
 ];
 
 export const HomeScreen: React.FC = () => {
@@ -123,7 +124,25 @@ export const HomeScreen: React.FC = () => {
           activeOpacity={0.92}
           style={[styles.heroCard, { height: heroHeight }]}
           onPress={() => navigateToDepartment(navigation, 'OFFER')}>
-          <Image source={Images.homeHeroMulberry} style={styles.heroImg} resizeMode="cover" fadeDuration={0} />
+          <Image source={Images.prodEmeraldSlipGown} style={styles.heroImg} resizeMode="cover" fadeDuration={0} />
+          <View style={styles.heroScrim} />
+          <View style={styles.heroOverlay}>
+            <Text style={styles.overlayEyebrow} maxFontSizeMultiplier={1.15}>
+              THE SILK SEASON • FLAT 25% OFF
+            </Text>
+            <Text style={styles.heroTitle} maxFontSizeMultiplier={1.15}>
+              Pure Mulberry Silk &amp; Satin
+            </Text>
+            <Text style={styles.heroSub} numberOfLines={2} maxFontSizeMultiplier={1.15}>
+              Limited seasonal atelier release handcrafted in numbered runs.
+            </Text>
+            <View style={styles.ctaPill}>
+              <Text style={styles.ctaPillText} maxFontSizeMultiplier={1.15}>
+                EXPLORE THE CAMPAIGN
+              </Text>
+              <ArrowRight size={14} color={Colors.obsidian} strokeWidth={2} />
+            </View>
+          </View>
         </TouchableOpacity>
 
         {/* Autumn Sleepwear Lookbook */}
@@ -131,7 +150,22 @@ export const HomeScreen: React.FC = () => {
           activeOpacity={0.92}
           style={[styles.bannerCard, { height: bannerHeight }]}
           onPress={() => navigation.navigate('CategoryListing', { category: 'nightwear', title: 'Sleepwear & Robes' })}>
-          <Image source={Images.homeAutumnSleepwear} style={styles.bannerImg} resizeMode="cover" fadeDuration={0} />
+          <Image source={Images.prodAuraKimonoRobe} style={styles.bannerImg} resizeMode="cover" fadeDuration={0} />
+          <View style={styles.bannerScrim} />
+          <View style={styles.bannerOverlay}>
+            <Text style={styles.overlayEyebrow} maxFontSizeMultiplier={1.15}>
+              LOUNGE IN OPULENCE • UP TO 30% OFF
+            </Text>
+            <Text style={styles.bannerTitle} maxFontSizeMultiplier={1.15}>
+              The Autumn Sleepwear &amp; Kimono Edit
+            </Text>
+            <View style={styles.ctaPill}>
+              <Text style={styles.ctaPillText} maxFontSizeMultiplier={1.15}>
+                SHOP THE LOOKBOOK
+              </Text>
+              <ArrowRight size={14} color={Colors.obsidian} strokeWidth={2} />
+            </View>
+          </View>
         </TouchableOpacity>
 
         {/* Women Bridal & Men Loungewear 2-Column Split */}
@@ -140,13 +174,43 @@ export const HomeScreen: React.FC = () => {
             activeOpacity={0.9}
             style={[styles.splitCard, { height: splitHeight }]}
             onPress={() => navigateToDepartment(navigation, 'WOMEN')}>
-            <Image source={Images.homeWomenBridal} style={styles.splitImg} resizeMode="cover" fadeDuration={0} />
+            <Image source={Images.prodMulberrySlip} style={styles.splitImg} resizeMode="cover" fadeDuration={0} />
+            <View style={styles.splitScrim} />
+            <View style={styles.splitOverlay}>
+              <Text style={styles.overlayEyebrow} maxFontSizeMultiplier={1.15}>
+                WOMEN
+              </Text>
+              <Text style={styles.splitTitle} maxFontSizeMultiplier={1.15}>
+                The Bridal &amp; Atelier Edit
+              </Text>
+              <View style={styles.splitCtaRow}>
+                <Text style={styles.splitCtaText} maxFontSizeMultiplier={1.1}>
+                  VIEW COLLECTION
+                </Text>
+                <ArrowRight size={13} color={Colors.white} strokeWidth={2} />
+              </View>
+            </View>
           </TouchableOpacity>
           <TouchableOpacity
             activeOpacity={0.9}
             style={[styles.splitCard, { height: splitHeight }]}
             onPress={() => navigateToDepartment(navigation, 'MEN')}>
-            <Image source={Images.homeMenLounge} style={styles.splitImg} resizeMode="cover" fadeDuration={0} />
+            <Image source={Images.prodMenSilkPajamaShirt} style={styles.splitImg} resizeMode="cover" fadeDuration={0} />
+            <View style={styles.splitScrim} />
+            <View style={styles.splitOverlay}>
+              <Text style={styles.overlayEyebrow} maxFontSizeMultiplier={1.15}>
+                MEN
+              </Text>
+              <Text style={styles.splitTitle} maxFontSizeMultiplier={1.15}>
+                Men&apos;s Luxury Loungewear
+              </Text>
+              <View style={styles.splitCtaRow}>
+                <Text style={styles.splitCtaText} maxFontSizeMultiplier={1.1}>
+                  EXPLORE NOW
+                </Text>
+                <ArrowRight size={13} color={Colors.white} strokeWidth={2} />
+              </View>
+            </View>
           </TouchableOpacity>
         </View>
 
@@ -155,7 +219,22 @@ export const HomeScreen: React.FC = () => {
           activeOpacity={0.92}
           style={[styles.bannerCard, { height: bannerHeight }]}
           onPress={() => navigateToDepartment(navigation, 'NEW IN')}>
-          <Image source={Images.homeAutumnLace} style={styles.bannerImg} resizeMode="cover" fadeDuration={0} />
+          <Image source={Images.prodSavannahLaceBra} style={styles.bannerImg} resizeMode="cover" fadeDuration={0} />
+          <View style={styles.bannerScrim} />
+          <View style={styles.bannerOverlay}>
+            <Text style={styles.overlayEyebrow} maxFontSizeMultiplier={1.15}>
+              ATELIER INTIMATES • NEW IN
+            </Text>
+            <Text style={styles.bannerTitle} maxFontSizeMultiplier={1.15}>
+              French Chantilly &amp; Cloud Modal
+            </Text>
+            <View style={styles.ctaPill}>
+              <Text style={styles.ctaPillText} maxFontSizeMultiplier={1.15}>
+                SHOP NEW ARRIVALS
+              </Text>
+              <ArrowRight size={14} color={Colors.obsidian} strokeWidth={2} />
+            </View>
+          </View>
         </TouchableOpacity>
 
         {/* Pure Silk & Delicate Lace Inners Slider */}
@@ -189,23 +268,31 @@ export const HomeScreen: React.FC = () => {
           activeOpacity={0.92}
           style={[styles.giftingCard, { height: giftingHeight }]}
           onPress={() => navigateToDepartment(navigation, 'OFFER')}>
-          <Image source={Images.homeGiftingEdit} style={styles.giftingImg} resizeMode="cover" fadeDuration={0} />
+          <Image source={Images.prodOnyxBalconyBra} style={styles.giftingImg} resizeMode="cover" fadeDuration={0} />
+          <View style={styles.heroScrim} />
+          <View style={styles.giftingOverlay}>
+            <Text style={styles.overlayEyebrow} maxFontSizeMultiplier={1.15}>
+              EXCLUSIVE BOXES
+            </Text>
+            <Text style={styles.heroTitle} maxFontSizeMultiplier={1.15}>
+              The Luxury Gifting Edit
+            </Text>
+            <Text style={styles.heroSub} numberOfLines={2} maxFontSizeMultiplier={1.15}>
+              Curated sets &amp; handcrafted silk accessories from ₹1,499
+            </Text>
+            <View style={styles.ctaPill}>
+              <Text style={styles.ctaPillText} maxFontSizeMultiplier={1.15}>
+                EXPLORE GIFTS
+              </Text>
+              <ArrowRight size={14} color={Colors.obsidian} strokeWidth={2} />
+            </View>
+          </View>
         </TouchableOpacity>
 
-        {/* Trust Footer */}
-        <View style={styles.trustFooter}>
-          <View style={styles.starsRow}>
-            {[1, 2, 3, 4, 5].map(i => (
-              <Star key={i} size={13} color={Colors.gold} fill={Colors.gold} />
-            ))}
-          </View>
-          <Text style={styles.trustHeadline} maxFontSizeMultiplier={1.15}>
-            4.9/5 RATED BY 10,000+ PATRONS WORLDWIDE
-          </Text>
-          <Text style={styles.trustSub} maxFontSizeMultiplier={1.15}>
-            FREE EXPRESS DELIVERY  •  100% INSPECTED ATELIER  •{'\n'}EASY 14-DAY RETURNS
-          </Text>
-        </View>
+        <AtelierFooter
+          headline="4.9/5 RATED BY 10,000+ PATRONS WORLDWIDE"
+          subtext={'FREE EXPRESS DELIVERY  •  100% INSPECTED ATELIER  •\nEASY 14-DAY RETURNS'}
+        />
       </ScrollView>
     </SafeAreaView>
   );
@@ -233,15 +320,17 @@ const styles = StyleSheet.create({
     lineHeight: 14,
   },
   storiesRow: {
+    flexGrow: 1,
+    justifyContent: 'space-between',
     paddingHorizontal: 16,
     paddingVertical: 14,
-    gap: 14,
+    gap: 10,
   },
-  storyItem: { alignItems: 'center', width: 66 },
+  storyItem: { alignItems: 'center', width: 62 },
   storyRing: {
-    width: 60,
-    height: 60,
-    borderRadius: 30,
+    width: 56,
+    height: 56,
+    borderRadius: 28,
     padding: 2,
     borderWidth: 1.8,
     borderColor: Colors.goldBright,
@@ -254,7 +343,7 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.obsidian,
     borderColor: Colors.gold,
   },
-  storyImg: { width: 52, height: 52, borderRadius: 26 },
+  storyImg: { width: 48, height: 48, borderRadius: 24 },
   storyLabel: {
     fontFamily: Fonts.sans,
     fontSize: 9,
@@ -297,7 +386,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'flex-end',
-    marginTop: 4,
+    marginTop: 0,
     marginBottom: 12,
     gap: 10,
   },
@@ -329,14 +418,127 @@ const styles = StyleSheet.create({
   },
   giftingCard: {
     marginHorizontal: 16,
-    marginTop: 18,
+    marginTop: 12,
     borderRadius: Radii.xl,
     overflow: 'hidden',
     height: 306,
   },
   giftingImg: { width: '100%', height: '100%' },
+  heroScrim: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    backgroundColor: 'rgba(18, 16, 14, 0.42)',
+  },
+  bannerScrim: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    backgroundColor: 'rgba(18, 16, 14, 0.48)',
+  },
+  splitScrim: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    backgroundColor: 'rgba(18, 16, 14, 0.44)',
+  },
+  heroOverlay: {
+    position: 'absolute',
+    left: 20,
+    right: 20,
+    bottom: 22,
+  },
+  bannerOverlay: {
+    position: 'absolute',
+    left: 18,
+    right: 18,
+    bottom: 18,
+  },
+  splitOverlay: {
+    position: 'absolute',
+    left: 14,
+    right: 14,
+    bottom: 14,
+  },
+  giftingOverlay: {
+    position: 'absolute',
+    left: 20,
+    right: 20,
+    bottom: 22,
+  },
+  overlayEyebrow: {
+    fontFamily: Fonts.sans,
+    fontSize: 10,
+    fontWeight: '700',
+    letterSpacing: 1.3,
+    color: Colors.goldBright,
+    marginBottom: 6,
+  },
+  heroTitle: {
+    fontFamily: Fonts.serif,
+    fontSize: 25,
+    lineHeight: 30,
+    color: Colors.white,
+    marginBottom: 6,
+  },
+  heroSub: {
+    fontFamily: Fonts.sans,
+    fontSize: 12.5,
+    lineHeight: 18,
+    color: 'rgba(255, 255, 255, 0.9)',
+    marginBottom: 14,
+  },
+  bannerTitle: {
+    fontFamily: Fonts.serif,
+    fontSize: 20,
+    lineHeight: 25,
+    color: Colors.white,
+    marginBottom: 12,
+  },
+  splitTitle: {
+    fontFamily: Fonts.serif,
+    fontSize: 16,
+    lineHeight: 21,
+    color: Colors.white,
+    marginBottom: 10,
+  },
+  ctaPill: {
+    alignSelf: 'flex-start',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    backgroundColor: Colors.white,
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    borderRadius: 24,
+  },
+  ctaPillText: {
+    fontFamily: Fonts.sans,
+    fontSize: 10.5,
+    fontWeight: '700',
+    letterSpacing: 0.9,
+    color: Colors.obsidian,
+  },
+  splitCtaRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  splitCtaText: {
+    fontFamily: Fonts.sans,
+    fontSize: 10,
+    fontWeight: '700',
+    letterSpacing: 0.9,
+    color: Colors.white,
+  },
   trustFooter: {
-    marginTop: 22,
+    marginTop: 18,
     marginHorizontal: 16,
     backgroundColor: Colors.surfaceSand,
     borderRadius: Radii.lg,

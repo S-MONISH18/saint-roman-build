@@ -12,6 +12,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { ArrowLeft, ArrowUpRight, Camera, Clock, Headphones, Search, X } from 'lucide-react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { Images } from '../../assets';
+import { AtelierFooter } from '../../components/AtelierFooter';
 import { MobileFormView } from '../../components/MobileFormView';
 import { useApp } from '../../context/AppContext';
 import { Colors, Fonts, Radii } from '../../theme/tokens';
@@ -19,6 +20,7 @@ import { RootStackParamList } from '../../types';
 import { SmoothTransitionView } from '../../utils/motion';
 import { navigateToDepartment } from '../../utils/navigation';
 import { useResponsive } from '../../utils/responsive';
+import { matchesProductQuery } from '../../utils/filtering';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'SearchScreen'>;
 
@@ -37,7 +39,7 @@ const CURATIONS = [
     title: 'Haute Silk & Calais Lace',
     sub: 'LINGERIE EDITION',
     count: '142 Items',
-    img: Images.exploreJustDropped,
+    img: Images.prodSavannahLaceBra,
     cat: 'bras' as const,
     depts: ['Women', 'Innerwear'],
   },
@@ -45,7 +47,7 @@ const CURATIONS = [
     title: 'Mulberry Nightwear',
     sub: 'SLEEP & LOUNGE',
     count: '48 Items',
-    img: Images.offerSilkPajama,
+    img: Images.prodAuraKimonoRobe,
     cat: 'nightwear' as const,
     depts: ['Women', 'Nightwear'],
   },
@@ -53,7 +55,7 @@ const CURATIONS = [
     title: 'Sartorial Linen',
     sub: 'TAILORED RELAXED',
     count: '36 Items',
-    img: Images.menCatShirts,
+    img: Images.prodMenSilkPajamaShirt,
     cat: 'men' as const,
     depts: ['Men'],
   },
@@ -61,7 +63,7 @@ const CURATIONS = [
     title: 'Heirloom Cashmere',
     sub: 'CHILDREN & BABY',
     count: '24 Items',
-    img: Images.womenCatSlips,
+    img: Images.prodMulberrySlip,
     cat: 'all' as const,
     depts: ['Women', 'Men', 'Nightwear'],
   },
@@ -83,20 +85,18 @@ export const SearchScreen: React.FC<Props> = ({ navigation }) => {
     });
   }, [dept]);
 
+  const liveMatches = useMemo(() => {
+    const clean = query.trim();
+    if (clean.length < 2) return [];
+    return products.filter(p => matchesProductQuery(p, clean));
+  }, [products, query]);
+
   const submitSearch = (q: string) => {
     const clean = q.trim();
     if (!clean) return;
     addRecentSearch(clean);
-    const lower = clean.toLowerCase();
-    const hasMatch = products.some(
-      p =>
-        p.title.toLowerCase().includes(lower) ||
-        p.fabric.toLowerCase().includes(lower) ||
-        p.brand.toLowerCase().includes(lower) ||
-        p.subcategory.toLowerCase().includes(lower) ||
-        p.department.toLowerCase().includes(lower),
-    );
-    if (!hasMatch || lower.includes('kids')) {
+    const hasMatch = products.some(p => matchesProductQuery(p, clean));
+    if (!hasMatch) {
       navigation.navigate('NoSearchResults', { query: clean });
     } else {
       navigation.navigate('SearchResults', { query: clean });
@@ -119,7 +119,9 @@ export const SearchScreen: React.FC<Props> = ({ navigation }) => {
         ]}>
         {/* Search Input */}
         <View style={styles.searchBar}>
-          <Search size={17} color={Colors.textMuted} />
+          <TouchableOpacity onPress={() => submitSearch(query)} hitSlop={8}>
+            <Search size={17} color={Colors.textMuted} />
+          </TouchableOpacity>
           <TextInput
             value={query}
             onChangeText={setQuery}
@@ -148,14 +150,42 @@ export const SearchScreen: React.FC<Props> = ({ navigation }) => {
         </View>
 
         {query.trim().length >= 2 ? (
-          <TouchableOpacity
-            style={styles.suggestBanner}
-            onPress={() => navigation.navigate('SearchSuggestions', { query: query.trim() })}>
-            <Text style={styles.suggestBannerText} numberOfLines={1}>
-              View live suggestions for &ldquo;{query.trim()}&rdquo;
-            </Text>
-            <Text style={styles.suggestBannerAction}>EXPLORE →</Text>
-          </TouchableOpacity>
+          <View style={styles.liveBox}>
+            <TouchableOpacity
+              style={styles.suggestBanner}
+              onPress={() =>
+                liveMatches.length > 0
+                  ? submitSearch(query)
+                  : navigation.navigate('SearchSuggestions', { query: query.trim() })
+              }>
+              <Text style={styles.suggestBannerText} numberOfLines={1}>
+                {liveMatches.length > 0
+                  ? `${liveMatches.length} matches for “${query.trim()}”`
+                  : `View suggestions for “${query.trim()}”`}
+              </Text>
+              <Text style={styles.suggestBannerAction}>
+                {liveMatches.length > 0 ? 'VIEW ALL →' : 'EXPLORE →'}
+              </Text>
+            </TouchableOpacity>
+
+            {liveMatches.slice(0, 3).map(item => (
+              <TouchableOpacity
+                key={item.id}
+                style={styles.liveRow}
+                onPress={() => {
+                  addRecentSearch(query.trim());
+                  navigation.navigate('ProductDetails', { productId: item.id });
+                }}>
+                <Image source={item.image} style={styles.liveThumb} resizeMode="cover" fadeDuration={0} />
+                <View style={styles.flexOne}>
+                  <Text style={styles.liveTitle} numberOfLines={1}>{item.title}</Text>
+                  <Text style={styles.liveSub} numberOfLines={1}>
+                    {item.subcategory} • ₹{item.price.toLocaleString('en-IN')}
+                  </Text>
+                </View>
+              </TouchableOpacity>
+            ))}
+          </View>
         ) : null}
 
         {/* Curated Departments */}
@@ -270,6 +300,7 @@ export const SearchScreen: React.FC<Props> = ({ navigation }) => {
             </Text>
           </View>
         </TouchableOpacity>
+        <AtelierFooter marginHorizontal={0} />
       </MobileFormView>
     </SafeAreaView>
   );
@@ -367,4 +398,19 @@ const styles = StyleSheet.create({
   conciergeIcon: { width: 40, height: 40, borderRadius: 20, backgroundColor: Colors.white, alignItems: 'center', justifyContent: 'center' },
   conciergeTitle: { fontFamily: Fonts.serif, fontSize: 15, color: Colors.textPrimary },
   conciergeSub: { fontFamily: Fonts.sans, fontSize: 12, color: Colors.textSecondary, marginTop: 2 },
+  liveBox: { marginBottom: 12 },
+  liveRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    backgroundColor: Colors.white,
+    borderRadius: Radii.md,
+    padding: 8,
+    marginBottom: 8,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: Colors.border,
+  },
+  liveThumb: { width: 42, height: 50, borderRadius: Radii.sm },
+  liveTitle: { fontFamily: Fonts.serif, fontSize: 13.5, color: Colors.textPrimary },
+  liveSub: { fontFamily: Fonts.sans, fontSize: 11, color: Colors.textSecondary, marginTop: 2 },
 });

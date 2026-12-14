@@ -3,6 +3,7 @@ import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-nati
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { AtelierFooter } from '../../components/AtelierFooter';
 import { AtelierHeader } from '../../components/AtelierHeader';
 import { SegmentTabs } from '../../components/SegmentTabs';
 import { Colors, Fonts, Radii } from '../../theme/tokens';
@@ -84,6 +85,7 @@ export const KidsCollectionScreen: React.FC<KidsCollectionProps> = ({
         }>
         <Text style={styles.ctaText} maxFontSizeMultiplier={1.15}>EXPLORE ALL COLLECTIONS</Text>
       </TouchableOpacity>
+      <AtelierFooter marginHorizontal={0} />
     </ScrollView>
   );
 

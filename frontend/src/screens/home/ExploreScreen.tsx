@@ -13,6 +13,7 @@ import { Bell, Check, Share2, ShoppingBag } from 'lucide-react-native';
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { Images } from '../../assets';
+import { AtelierFooter } from '../../components/AtelierFooter';
 import { AtelierHeader } from '../../components/AtelierHeader';
 import { ProductCard } from '../../components/ProductCard';
 import { useApp } from '../../context/AppContext';
@@ -77,7 +78,19 @@ export const ExploreScreen: React.FC = () => {
           activeOpacity={0.92}
           style={[styles.heroWrap, { height: heroHeight }]}
           onPress={() => navigateToDepartment(navigation, 'NEW IN')}>
-          <Image source={Images.exploreHero} style={styles.heroImg} resizeMode="cover" fadeDuration={0} />
+          <Image source={Images.prodMulberrySlip} style={styles.heroImg} resizeMode="cover" fadeDuration={0} />
+          <View style={styles.heroScrim} />
+          <View style={styles.heroOverlay}>
+            <Text style={styles.heroEyebrow} maxFontSizeMultiplier={1.15}>
+              THE LATEST FROM SAINT ROMAN
+            </Text>
+            <Text style={styles.heroTitle} maxFontSizeMultiplier={1.15}>
+              New Season.{'\n'}New Expressions.
+            </Text>
+            <Text style={styles.heroSub} numberOfLines={2} maxFontSizeMultiplier={1.15}>
+              Discover newly released silhouettes, sculpted drapes &amp; atelier essentials.
+            </Text>
+          </View>
         </TouchableOpacity>
 
         <View style={styles.ticker}>
@@ -96,12 +109,17 @@ export const ExploreScreen: React.FC = () => {
             <TouchableOpacity
               style={styles.perspCard}
               onPress={() => navigateToDepartment(navigation, 'NEW IN')}>
-              <Image
-                source={Images.exploreJustDropped}
-                style={[styles.perspImg, { height: perspHeight }]}
-                resizeMode="cover"
-                fadeDuration={0}
-              />
+              <View style={styles.comingImgWrap}>
+                <Image
+                  source={Images.prodMulberrySlip}
+                  style={[styles.perspImg, { height: perspHeight }]}
+                  resizeMode="cover"
+                  fadeDuration={0}
+                />
+                <View style={styles.comingDatePill}>
+                  <Text style={styles.comingDateText} maxFontSizeMultiplier={1.1}>NEW ARRIVAL</Text>
+                </View>
+              </View>
               <View style={styles.perspBody}>
                 <Text style={styles.perspTitle}>Just Dropped</Text>
                 <Text style={styles.perspSub}>Fresh from the atelier: liquid silk</Text>
@@ -114,12 +132,17 @@ export const ExploreScreen: React.FC = () => {
               onPress={() =>
                 navigation.navigate('CategoryListing', { category: 'bras', title: 'Bestsellers' })
               }>
-              <Image
-                source={Images.exploreBestseller}
-                style={[styles.perspImg, { height: perspHeight }]}
-                resizeMode="cover"
-                fadeDuration={0}
-              />
+              <View style={styles.comingImgWrap}>
+                <Image
+                  source={Images.prodSavannahLaceBra}
+                  style={[styles.perspImg, { height: perspHeight }]}
+                  resizeMode="cover"
+                  fadeDuration={0}
+                />
+                <View style={styles.comingDatePill}>
+                  <Text style={styles.comingDateText} maxFontSizeMultiplier={1.1}>BESTSELLER</Text>
+                </View>
+              </View>
               <View style={styles.perspBody}>
                 <Text style={styles.perspTitle}>Bestseller Edit</Text>
                 <Text style={styles.perspSub}>Client favorites and iconic bias-cut drapery</Text>
@@ -130,12 +153,17 @@ export const ExploreScreen: React.FC = () => {
 
           {/* The Seasonal Edit */}
           <View style={styles.seasonalCard}>
-            <Image
-              source={Images.exploreSeasonalEdit}
-              style={[styles.seasonalImg, { height: seasonalHeight }]}
-              resizeMode="cover"
-              fadeDuration={0}
-            />
+            <View style={styles.comingImgWrap}>
+              <Image
+                source={Images.prodAuraKimonoRobe}
+                style={[styles.seasonalImg, { height: seasonalHeight }]}
+                resizeMode="cover"
+                fadeDuration={0}
+              />
+              <View style={styles.comingDatePill}>
+                <Text style={styles.comingDateText} maxFontSizeMultiplier={1.1}>SEASONAL EDIT</Text>
+              </View>
+            </View>
             <View style={styles.seasonalBody}>
               <View style={styles.rowBetween}>
                 <Text style={[styles.seasonalTitle, styles.flexShrinkOne]}>The Seasonal Edit</Text>
@@ -215,12 +243,17 @@ export const ExploreScreen: React.FC = () => {
           <Text style={styles.secSub}>Something exceptional is on its way.</Text>
 
           <View style={styles.comingCard}>
-            <Image
-              source={Images.exploreSilkEssentials}
-              style={[styles.comingImg, { height: comingHeight }]}
-              resizeMode="cover"
-              fadeDuration={0}
-            />
+            <View style={styles.comingImgWrap}>
+              <Image
+                source={Images.prodAuraKimonoRobe}
+                style={[styles.comingImg, { height: comingHeight }]}
+                resizeMode="cover"
+                fadeDuration={0}
+              />
+              <View style={styles.comingDatePill}>
+                <Text style={styles.comingDateText} maxFontSizeMultiplier={1.1}>DECEMBER 2026</Text>
+              </View>
+            </View>
             <View style={styles.comingOverlay}>
               <Text style={styles.comingEyebrow}>COUTURE CAPSULE</Text>
               <Text style={styles.comingTitle}>The Silk Essentials</Text>
@@ -343,12 +376,21 @@ export const ExploreScreen: React.FC = () => {
           <Text style={styles.secSub}>Beautifully paired. Perfectly considered.</Text>
 
           <View style={styles.ensembleCard}>
-            <Image
-              source={Images.exploreRivieraEnsemble}
-              style={[styles.ensembleImg, { height: ensembleHeight }]}
-              resizeMode="cover"
-              fadeDuration={0}
-            />
+            <View style={styles.ensembleImgWrap}>
+              <Image
+                source={Images.prodEmeraldSlipGown}
+                style={[styles.ensembleImg, { height: ensembleHeight }]}
+                resizeMode="cover"
+                fadeDuration={0}
+              />
+              <View style={styles.heroScrim} />
+              <View style={styles.ensembleOverlay}>
+                <Text style={styles.heroEyebrow} maxFontSizeMultiplier={1.1}>ATELIER EDITORIAL</Text>
+                <Text style={styles.ensembleTitle} maxFontSizeMultiplier={1.15}>
+                  The Riviera Evening Ensemble
+                </Text>
+              </View>
+            </View>
             <View style={styles.ensembleBody}>
               <View style={styles.pairItem}>
                 <Text style={[styles.pairName, styles.flexOnePad]}>• Chantilly Silk Bias Camisole</Text>
@@ -375,6 +417,7 @@ export const ExploreScreen: React.FC = () => {
             </View>
           </View>
         </View>
+        <AtelierFooter />
       </ScrollView>
     </SafeAreaView>
   );
@@ -548,4 +591,69 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   addEnsembleText: { fontFamily: Fonts.sans, fontSize: 11.5, fontWeight: '700', letterSpacing: 1, color: Colors.white },
+  heroScrim: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    backgroundColor: 'rgba(18, 16, 14, 0.42)',
+  },
+  heroOverlay: {
+    position: 'absolute',
+    left: 18,
+    right: 18,
+    bottom: 20,
+  },
+  heroEyebrow: {
+    fontFamily: Fonts.sans,
+    fontSize: 9.5,
+    fontWeight: '700',
+    letterSpacing: 1.2,
+    color: Colors.goldBright,
+    marginBottom: 6,
+  },
+  heroTitle: {
+    fontFamily: Fonts.serif,
+    fontSize: 24,
+    lineHeight: 29,
+    color: Colors.white,
+    marginBottom: 6,
+  },
+  heroSub: {
+    fontFamily: Fonts.sans,
+    fontSize: 12,
+    lineHeight: 17,
+    color: 'rgba(255, 255, 255, 0.9)',
+  },
+  comingImgWrap: { position: 'relative', overflow: 'hidden' },
+  comingDatePill: {
+    position: 'absolute',
+    top: 12,
+    left: 12,
+    backgroundColor: Colors.white,
+    paddingHorizontal: 12,
+    paddingVertical: 5,
+    borderRadius: Radii.pill,
+  },
+  comingDateText: {
+    fontFamily: Fonts.sans,
+    fontSize: 9.5,
+    fontWeight: '700',
+    letterSpacing: 0.9,
+    color: Colors.obsidian,
+  },
+  ensembleImgWrap: { position: 'relative', overflow: 'hidden' },
+  ensembleOverlay: {
+    position: 'absolute',
+    left: 16,
+    right: 16,
+    bottom: 14,
+  },
+  ensembleTitle: {
+    fontFamily: Fonts.serif,
+    fontSize: 20,
+    lineHeight: 25,
+    color: Colors.white,
+  },
 });

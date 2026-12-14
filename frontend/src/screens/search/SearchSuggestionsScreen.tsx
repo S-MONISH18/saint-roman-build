@@ -9,6 +9,7 @@ import { Colors, Fonts, Radii } from '../../theme/tokens';
 import { RootStackParamList } from '../../types';
 import { SmoothTransitionView } from '../../utils/motion';
 import { useResponsive } from '../../utils/responsive';
+import { getSearchSuggestions, matchesProductQuery } from '../../utils/filtering';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'SearchSuggestions'>;
 
@@ -22,28 +23,21 @@ export const SearchSuggestionsScreen: React.FC<Props> = ({ navigation, route }) 
   }, [route.params.query]);
 
   const lower = query.trim().toLowerCase();
-  const allMatches = products.filter(
-    p =>
-      !lower ||
-      p.title.toLowerCase().includes(lower) ||
-      p.fabric.toLowerCase().includes(lower) ||
-      p.subcategory.toLowerCase().includes(lower),
-  );
+  const allMatches = products.filter(p => matchesProductQuery(p, query));
   const directMatches = allMatches.slice(0, 4);
 
-  const keywords = [
-    { label: `${query} slip dress`, dept: 'In Dresses' },
-    { label: `${query} pajamas set`, dept: 'In Nightwear' },
-    { label: `Mulberry ${query.toLowerCase()} robe`, dept: 'In Robes' },
-    { label: `${query} lace balconette`, dept: 'In Intimates' },
-    { label: `${query} georgette blouse`, dept: 'In Tops' },
-  ];
+  const keywords = getSearchSuggestions(products, query, 5);
 
   const submitQuery = (q: string) => {
     const clean = q.trim();
     if (!clean) return;
     addRecentSearch(clean);
-    navigation.navigate('SearchResults', { query: clean });
+    const hasMatch = products.some(p => matchesProductQuery(p, clean));
+    if (!hasMatch) {
+      navigation.navigate('NoSearchResults', { query: clean });
+    } else {
+      navigation.navigate('SearchResults', { query: clean });
+    }
   };
 
   return (

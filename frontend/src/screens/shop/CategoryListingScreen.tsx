@@ -4,7 +4,9 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { ArrowUpDown, Award, CheckCircle2, Lock, SlidersHorizontal, X } from 'lucide-react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { Images } from '../../assets';
+import { AtelierFooter } from '../../components/AtelierFooter';
 import { AtelierHeader } from '../../components/AtelierHeader';
+import { BottomNavBar } from '../../components/BottomNavBar';
 import { ProductCard } from '../../components/ProductCard';
 import { useApp } from '../../context/AppContext';
 import { Colors, Fonts, Radii } from '../../theme/tokens';
@@ -121,7 +123,7 @@ export const CategoryListingScreen: React.FC<Props> = ({ navigation, route }) =>
   ];
 
   return (
-    <SafeAreaView style={styles.safe} edges={['top', 'bottom', 'left', 'right']}>
+    <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
       <AtelierHeader
         variant="back"
         title={isPanties ? 'Categories' : pageTitle}
@@ -158,7 +160,7 @@ export const CategoryListingScreen: React.FC<Props> = ({ navigation, route }) =>
         {isPanties ? (
           <View style={styles.pantiesBanner}>
             <Image
-              source={Images.pantiesBanner}
+              source={Images.prodSavannahLaceThong}
               style={[styles.pantiesBannerImg, { height: pantiesBannerHeight }]}
               resizeMode="cover"
               fadeDuration={0}
@@ -383,7 +385,9 @@ export const CategoryListingScreen: React.FC<Props> = ({ navigation, route }) =>
             ))}
           </View>
         ) : null}
+        <AtelierFooter />
       </ScrollView>
+      <BottomNavBar />
     </SafeAreaView>
   );
 };

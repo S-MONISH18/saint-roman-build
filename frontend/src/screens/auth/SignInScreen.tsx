@@ -77,7 +77,7 @@ export const SignInScreen: React.FC<Props> = ({ navigation }) => {
         <View style={[styles.heroWrap, { height: heroHeight }]}>
           <Image source={Images.signinHero} style={styles.heroImg} resizeMode="cover" fadeDuration={0} />
           <View style={styles.insetThumbWrap}>
-            <Image source={Images.storySilk} style={styles.insetThumb} resizeMode="cover" fadeDuration={0} />
+            <Image source={Images.prodMulberrySlip} style={styles.insetThumb} resizeMode="cover" fadeDuration={0} />
           </View>
         </View>
 
@@ -98,7 +98,7 @@ export const SignInScreen: React.FC<Props> = ({ navigation }) => {
               setEmail(t);
               if (errorMsg) setErrorMsg(null);
             }}
-            placeholder="curator@ellora-atelier.com"
+            placeholder="curator@saintroman-atelier.com"
             placeholderTextColor={Colors.textMuted}
             style={styles.input}
             autoCapitalize="none"
