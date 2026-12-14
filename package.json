@@ -2,10 +2,6 @@
   "name": "saint-roman-monorepo",
   "version": "1.0.0",
   "private": true,
-  "workspaces": [
-    "frontend",
-    "backend"
-  ],
   "scripts": {
     "frontend:start": "npm --prefix frontend start",
     "frontend:android": "npm --prefix frontend run android",
