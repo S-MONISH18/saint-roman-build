@@ -35,21 +35,11 @@ import { useResponsive } from '../../utils/responsive';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'ProductDetails'>;
 
-const ACCORDIONS = [
-  {
-    key: 'desc',
-    title: 'Atelier Description & Design Notes',
-    body: 'Hand-loomed French Chantilly scallops meet Grade 6A 22-momme Mulberry silk lining. Engineered with cushioned underwire channeling for sculpted uplift without pressure.',
-  },
-  {
-    key: 'fabric',
-    title: 'Fabric, Traceability & Craft',
-    body: 'Woven in Como and Lyon under OEKO-TEX 100 standards. Hypoallergenic brushed-gold hardware with triple-hook plush back closure.',
-  },
+const STATIC_ACCORDIONS = [
   {
     key: 'care',
     title: 'Preservation & Care Rituals',
-    body: 'Hand wash in cold water using silk-safe pH-neutral cleanser. Dry flat away from direct sunlight; never wring delicate Chantilly lace.',
+    body: 'Hand wash in cold water using silk-safe pH-neutral cleanser. Dry flat away from direct sunlight; never wring delicate lace or silk.',
   },
   {
     key: 'delivery',
@@ -72,6 +62,22 @@ export const ProductDetailsScreen: React.FC<Props> = ({ navigation, route }) => 
 
   const product = products.find(p => p.id === route.params.productId) || products[0];
   const gallery = product.gallery && product.gallery.length > 0 ? product.gallery : [product.image];
+  const accordions = [
+    {
+      key: 'desc',
+      title: 'Atelier Description & Design Notes',
+      body:
+        product.highlights && product.highlights.length > 0
+          ? `${product.description}\n\n• ${product.highlights.join('\n• ')}`
+          : product.description,
+    },
+    {
+      key: 'fabric',
+      title: 'Fabric, Traceability & Craft',
+      body: `${product.fabric}. Crafted under OEKO-TEX 100 standards for lasting comfort and finish.`,
+    },
+    ...STATIC_ACCORDIONS,
+  ];
   const { width, getHeroHeight, getScaledHeight, getSliderCardWidth, contentMaxWidth, isTablet } = useResponsive();
   const insets = useSafeAreaInsets();
   const modalImgHeight = getScaledHeight(240, 0.36);
@@ -311,7 +317,7 @@ export const ProductDetailsScreen: React.FC<Props> = ({ navigation, route }) => 
           <Text style={[styles.sectionLabel, { marginTop: 22, marginBottom: 8 }]}>
             ATELIER SPECIFICATIONS
           </Text>
-          {ACCORDIONS.map(acc => {
+          {accordions.map(acc => {
             const isOpen = openAcc === acc.key;
             return (
               <TouchableOpacity

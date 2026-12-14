@@ -96,7 +96,7 @@ export const AccountScreen: React.FC = () => {
 
   return (
     <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
-      <AtelierHeader variant="back" title="Account" subtitle="SAINT ROMAN" showSearch={false} showBell showBag showConcierge />
+      <AtelierHeader variant="back" showBack={false} title="Account" subtitle="SAINT ROMAN" showSearch={false} showBell showBag showConcierge />
       <ScrollView
         contentContainerStyle={[
           styles.scroll,

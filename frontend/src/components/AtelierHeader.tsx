@@ -27,6 +27,7 @@ interface AtelierHeaderProps {
   showBag?: boolean;
   showConcierge?: boolean;
   showAccount?: boolean;
+  showBack?: boolean;
   onBackPress?: () => void;
 }
 
@@ -39,6 +40,7 @@ const AtelierHeaderComponent: React.FC<AtelierHeaderProps> = ({
   showBag = true,
   showConcierge = false,
   showAccount = false,
+  showBack = true,
   onBackPress,
 }) => {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
@@ -95,7 +97,7 @@ const AtelierHeaderComponent: React.FC<AtelierHeaderProps> = ({
               </Text>
             </View>
           </TouchableOpacity>
-        ) : (
+        ) : showBack ? (
           <TouchableOpacity onPress={handleBack} style={styles.iconBtn} hitSlop={8}>
             {variant === 'close' ? (
               <X size={21} color={Colors.textPrimary} strokeWidth={1.7} />
@@ -103,7 +105,7 @@ const AtelierHeaderComponent: React.FC<AtelierHeaderProps> = ({
               <ChevronLeft size={22} color={Colors.textPrimary} strokeWidth={1.7} />
             )}
           </TouchableOpacity>
-        )}
+        ) : null}
 
         {variant !== 'brand' && title ? (
           <View style={styles.titleBlock}>

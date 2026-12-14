@@ -17,7 +17,7 @@ import {
 import { SegmentTabs } from '../components/SegmentTabs';
 import { Colors } from '../theme/tokens';
 import { DepartmentTab, RootStackParamList } from '../types';
-import { registerTabDispatcher } from '../utils/navigation';
+import { nextNavToken, registerTabDispatcher } from '../utils/navigation';
 
 // Auth
 import { SplashScreen } from '../screens/auth/SplashScreen';
@@ -196,7 +196,7 @@ const DepartmentPane: React.FC<{
  * visited department panes for instant 60fps crossfading with zero image reloads.
  */
 const CategoriesTabRoot: React.FC<any> = ({ route }) => {
-  const initialDept: DepartmentTab = route?.params?.department || 'NEW IN';
+  const initialDept: DepartmentTab = route?.params?.department || 'OFFER';
   const [activeDept, setActiveDept] = useState<DepartmentTab>(initialDept);
   const [mountedDepts, setMountedDepts] = useState<DepartmentTab[]>([initialDept]);
   const [direction, setDirection] = useState<number>(1);
@@ -316,6 +316,11 @@ const MainTabs: React.FC<any> = ({ route }) => {
         initialParams={
           initialDepartment ? { department: initialDepartment, navToken: initialToken } : undefined
         }
+        listeners={({ navigation }) => ({
+          tabPress: () => {
+            navigation.setParams({ department: 'OFFER', navToken: nextNavToken() });
+          },
+        })}
       />
       <Tab.Screen name="Explore" component={ExploreScreen} />
       <Tab.Screen name="Saved" component={WishlistScreen} />
